@@ -1,5 +1,6 @@
-// One-off: re-encodes every product photo in the `product-images` bucket as a
-// webp of at most 1200 px wide and points `product_images.url` at it.
+// Re-encodes every heavy product photo in the `product-images` bucket (not webp,
+// or over 150 KB) as a webp of at most 900x1200 px and points
+// `product_images.url` at it. Safe to re-run: light webps are skipped.
 // Why: since 2026-11-19 the site serves images without Vercel's optimizer
 // (`images.unoptimized` in next.config.ts), so the stored files must already
 // be web-sized. Originals are left in the bucket (nothing is deleted), so the
@@ -16,6 +17,8 @@ config({ path: join(__dirname, "../.env.local") });
 const DRY = process.argv.includes("--dry");
 const BUCKET = "product-images";
 const MARKER = `/storage/v1/object/public/${BUCKET}/`;
+const MAX_KB = 150; // cards show photos at <=360 px, the gallery at <=560 px
+const BOX = { width: 900, height: 1200 }; // ~2x those sizes; tall phone shots fit by height
 
 const sb = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -29,8 +32,8 @@ let before = 0;
 let after = 0;
 for (const row of rows) {
   const i = row.url.indexOf(MARKER);
-  if (i === -1 || row.url.endsWith(".web.webp")) {
-    console.log("skip", row.url);
+  if (i === -1) {
+    console.log("skip (not in bucket)", row.url);
     continue;
   }
   const res = await fetch(row.url);
@@ -39,16 +42,18 @@ for (const row of rows) {
     continue;
   }
   const input = Buffer.from(await res.arrayBuffer());
+  if (row.url.endsWith(".webp") && input.length <= MAX_KB * 1024) continue;
   const output = await sharp(input)
     .rotate() // apply EXIF orientation before it is stripped
-    .resize({ width: 1200, withoutEnlargement: true })
-    .webp({ quality: 80 })
+    .resize({ ...BOX, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 75 })
     .toBuffer();
+  if (output.length >= input.length) continue;
   before += input.length;
   after += output.length;
 
   const oldPath = decodeURIComponent(row.url.slice(i + MARKER.length));
-  const newPath = oldPath.replace(/\.[^./]+$/, "") + ".web.webp";
+  const newPath = oldPath.replace(/(\.web)?\.[^./]+$/, "") + ".c.webp";
   console.log(`${(input.length / 1024).toFixed(0)} KB -> ${(output.length / 1024).toFixed(0)} KB  ${oldPath}`);
   if (DRY) continue;
 

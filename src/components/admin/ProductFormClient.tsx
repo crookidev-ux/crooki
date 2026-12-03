@@ -79,25 +79,28 @@ function storagePath(url: string): string | null {
   const i = url.indexOf(BUCKET_URL_MARK);
   return i === -1 ? null : decodeURIComponent(url.slice(i + BUCKET_URL_MARK.length));
 }
-const MAX_IMAGE_WIDTH = 1200;
+// Same box as scripts/compress-product-images.mjs: ~2x the largest display size.
+const MAX_IMAGE_WIDTH = 900;
+const MAX_IMAGE_HEIGHT = 1200;
 
 // The site serves photos as stored (no Vercel optimizer, see next.config.ts),
-// so every upload is shrunk here to <=1200 px webp (JPEG on browsers that
-// can't encode webp). Returns null if the browser can't read the image.
+// so every upload is shrunk here to <=900x1200 px webp (JPEG on browsers that
+// can't encode webp, e.g. iPhone Safari). Returns null if the browser can't read the image.
 async function compressImage(file: File): Promise<File | null> {
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, MAX_IMAGE_WIDTH / bitmap.width);
+    const scale = Math.min(1, MAX_IMAGE_WIDTH / bitmap.width, MAX_IMAGE_HEIGHT / bitmap.height);
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
     canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
-    const encode = (type: string) =>
-      new Promise<Blob | null>((r) => canvas.toBlob(r, type, 0.8));
-    let blob = await encode("image/webp");
-    // Older Safari silently returns PNG for webp: fall back to JPEG.
-    if (!blob || blob.type !== "image/webp") blob = await encode("image/jpeg");
+    const encode = (type: string, quality: number) =>
+      new Promise<Blob | null>((r) => canvas.toBlob(r, type, quality));
+    let blob = await encode("image/webp", 0.75);
+    // Safari silently returns PNG for webp: fall back to JPEG, which needs a
+    // lower quality to stay light (0.8 gave 300-900 KB phone photos).
+    if (!blob || blob.type !== "image/webp") blob = await encode("image/jpeg", 0.7);
     if (!blob) return null;
     const ext = IMAGE_EXT_BY_TYPE[blob.type];
     return new File([blob], file.name.replace(/\.[^.]+$/, "") + "." + ext, { type: blob.type });
