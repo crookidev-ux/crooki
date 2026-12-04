@@ -79,7 +79,15 @@ export type PriceCartResult =
       zone?: DeliveryZone;
       hasMerch: boolean;
     }
-  | { ok: false; status: 400 | 409; error: string; unavailable?: string[]; deliveryRestricted?: boolean };
+  | {
+      ok: false;
+      status: 400 | 409;
+      error: string;
+      unavailable?: string[];
+      deliveryRestricted?: boolean;
+      /** The coupon gives nothing for this order; answered like any invalid coupon. */
+      invalidCoupon?: true;
+    };
 
 const key = (parentId: string, childId: string) => `${parentId}:${childId}`;
 
@@ -343,6 +351,12 @@ export function priceCart(input: CheckoutInput, catalog: Catalog, coupon?: Coupo
   }
   if (input.paymentMethod === "bold" && !onlinePaymentAllowed(zone, input.fulfillment)) {
     return { ok: false, status: 400, error: "Online payment is not available for this zone" };
+  }
+
+  // A free-shipping-only coupon gives nothing on pickup/dine-in or in a zone
+  // without a fixed fee: refuse it rather than spend a use on nothing.
+  if (coupon && coupon.percent === 0 && zone?.fee == null) {
+    return { ok: false, status: 409, error: "Invalid coupon", invalidCoupon: true };
   }
 
   const subtotal = lines.reduce((s, l) => s + l.unit_price * l.quantity, 0);

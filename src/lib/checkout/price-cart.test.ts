@@ -919,3 +919,29 @@ test("coupon: a sale price (already in the catalog) also gets the percent", () =
   assert.ok(r.ok);
   assert.equal(r.discount, 1000);
 });
+
+test("coupon: free-shipping-only on pickup gives nothing, so it is refused (409 coupon)", () => {
+  const r = priceCart(input(pickup), makeCatalog(), { ...C, percent: 0, freeShipping: true });
+  assert.equal(r.ok, false);
+  if (!r.ok) {
+    assert.equal(r.status, 409);
+    assert.equal(r.invalidCoupon, true);
+  }
+});
+
+test("coupon: free-shipping-only in a zone without a fixed fee is refused", () => {
+  const r = priceCart(
+    input({ paymentMethod: "qr", delivery: { zoneId: "tierra-bomba", address: "x", recipientPhone: "1" } }),
+    makeCatalog(),
+    { ...C, percent: 0, freeShipping: true },
+  );
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.equal(r.invalidCoupon, true);
+});
+
+test("coupon: percent + free shipping on pickup still applies the percent", () => {
+  const r = priceCart(input(pickup), makeCatalog(), { ...C, percent: 10, freeShipping: true });
+  assert.ok(r.ok);
+  assert.equal(r.discount, 1000);
+  assert.equal(r.deliveryFee, 0);
+});

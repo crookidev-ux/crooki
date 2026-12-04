@@ -74,6 +74,7 @@ export async function POST(request: Request) {
     );
     const priced = priceCart(input, catalog, coupon);
     if (!priced.ok) {
+      if (priced.invalidCoupon) return invalidCoupon();
       if (priced.deliveryRestricted) {
         return Response.json({ error: priced.error, deliveryRestricted: true }, { status: priced.status });
       }
