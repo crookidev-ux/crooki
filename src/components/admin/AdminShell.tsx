@@ -17,6 +17,7 @@ import {
   Search,
   Sparkles,
   Tags,
+  TicketPercent,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -67,6 +68,7 @@ export default function AdminShell({ email, toPrepare, storeOpen, children }: Pr
   ];
   const site: Item[] = [
     { href: "/admin/temporadas", label: "Temporadas", icon: Sparkles, active: pathname.startsWith("/admin/temporadas") },
+    { href: "/admin/cupones", label: "Cupones", icon: TicketPercent, active: pathname.startsWith("/admin/cupones") },
     { href: "/admin/redes", label: "Videos de redes", icon: Clapperboard, active: pathname.startsWith("/admin/redes") },
   ];
   const storeLabel = storeOpen ? "Tienda abierta" : "Tienda cerrada";

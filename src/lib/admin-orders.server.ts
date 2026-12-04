@@ -2,10 +2,11 @@
 // `matchesTab` in admin-orders.ts, which is the tested definition of each tab.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Fulfillment } from "./delivery-zones";
 import { bogotaDay, cleanSearch, idPrefixRange, type OrderTab } from "./admin-orders";
 
 export const ORDER_COLUMNS =
-  "id, customer_name, customer_phone, total, status, created_at, fulfillment, delivery_zone, delivery_fee, payment_method, payment_status, paid_at, notes, scheduled_for";
+  "id, customer_name, customer_phone, total, status, created_at, fulfillment, delivery_zone, delivery_fee, payment_method, payment_status, paid_at, notes, scheduled_for, coupon_code, discount, free_shipping";
 
 export type AdminOrderRow = {
   id: string;
@@ -14,7 +15,7 @@ export type AdminOrderRow = {
   total: number;
   status: string;
   created_at: string;
-  fulfillment: string | null;
+  fulfillment: Fulfillment | null;
   delivery_zone: string | null;
   delivery_fee: number | null;
   payment_method: string | null;
@@ -22,6 +23,9 @@ export type AdminOrderRow = {
   paid_at: string | null;
   notes: string | null;
   scheduled_for: string | null;
+  coupon_code: string | null;
+  discount: number;
+  free_shipping: boolean;
 };
 
 export type AdminOrderDetail = AdminOrderRow & {

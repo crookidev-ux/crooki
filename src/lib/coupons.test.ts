@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COUPON_CODE_RE, generateCouponCode, normalizeCouponCode } from "./coupons.ts";
+import { COUPON_CODE_RE, couponBenefitLabel, generateCouponCode, normalizeCouponCode } from "./coupons.ts";
 
 test("normalizeCouponCode trims, removes inner spaces and upper-cases", () => {
   assert.equal(normalizeCouponCode(" crooki 25 "), "CROOKI25");
@@ -18,4 +18,10 @@ test("generateCouponCode makes 8 valid characters", () => {
     assert.equal(c.length, 8);
     assert.match(c, COUPON_CODE_RE);
   }
+});
+
+test("couponBenefitLabel describes percent, free shipping or both", () => {
+  assert.equal(couponBenefitLabel({ percent: 25, freeShipping: false }), "25 %");
+  assert.equal(couponBenefitLabel({ percent: 0, freeShipping: true }), "Envío gratis");
+  assert.equal(couponBenefitLabel({ percent: 10, freeShipping: true }), "10 % + envío gratis");
 });

@@ -18,3 +18,9 @@ export function generateCouponCode(): string {
   // shortcut: 256 % 32 === 0, so the modulo adds no bias with this 32-char alphabet.
   return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("");
 }
+
+/** «25 %», «Envío gratis» or «10 % + envío gratis» (admin list, Spanish only). */
+export function couponBenefitLabel({ percent, freeShipping }: Pick<CouponBenefit, "percent" | "freeShipping">): string {
+  if (percent > 0) return freeShipping ? `${percent} % + envío gratis` : `${percent} %`;
+  return "Envío gratis";
+}

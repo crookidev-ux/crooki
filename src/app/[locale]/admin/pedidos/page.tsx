@@ -28,6 +28,7 @@ import {
   type AdminOrderRow,
 } from "@/lib/admin-orders.server";
 import { isBoldConfigured } from "@/lib/bold";
+import { freeShippingApplies } from "@/lib/delivery-zones";
 import { reconcileRecentBoldOrders } from "@/lib/payments.reconcile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { customerNotes } from "@/lib/whatsapp";
@@ -200,6 +201,17 @@ const EMPTY: Record<OrderTab, string> = {
   todos: "Todavía no hay pedidos.",
 };
 
+/** «Cupón CROOKI25 −$4.000» under the delivery column; nothing without a coupon. */
+function CouponLine({ order: o }: { order: AdminOrderRow }) {
+  if (!o.coupon_code) return null;
+  return (
+    <div className="adm-sub">
+      Cupón {o.coupon_code}
+      {o.discount > 0 ? ` −${money(o.discount)}` : ""}
+    </div>
+  );
+}
+
 function OrderRow({ order: o, now, selected, href }: { order: AdminOrderRow; now: Date; selected: boolean; href: string }) {
   const warnings = warningLines(o.notes);
   const place = FULFILLMENT_LABEL[o.fulfillment ?? ""] ?? "-";
@@ -229,9 +241,10 @@ function OrderRow({ order: o, now, selected, href }: { order: AdminOrderRow; now
         {o.fulfillment === "delivery" && (
           <div className="adm-sub">
             {o.delivery_zone ?? ""}
-            {o.delivery_fee ? ` · ${money(o.delivery_fee)}` : ""}
+            {freeShippingApplies(o) ? " · Envío gratis" : o.delivery_fee ? ` · ${money(o.delivery_fee)}` : ""}
           </div>
         )}
+        <CouponLine order={o} />
       </div>
       <div className="c-full flex flex-wrap items-center gap-1.5">
         <PayBadge pay={payLabelKey(o)} />
@@ -311,13 +324,19 @@ function OrderDetail({ order: o, now, closeHref }: { order: AdminOrderDetail | n
                 <span className="p">{money(Number(it.unit_price) * it.quantity)}</span>
               </li>
             ))}
-            {o.fulfillment === "delivery" && (
+            {o.coupon_code && (
               <li className="sep">
-                <span className="adm-sub">Domicilio{o.delivery_zone ? ` · ${o.delivery_zone}` : ""}</span>
-                <span className="p">{money(o.delivery_fee)}</span>
+                <span className="adm-sub">Cupón {o.coupon_code}</span>
+                <span className="p">{o.discount > 0 ? `−${money(o.discount)}` : ""}</span>
               </li>
             )}
-            <li className={o.fulfillment === "delivery" ? "" : "sep"}>
+            {o.fulfillment === "delivery" && (
+              <li className={o.coupon_code ? "" : "sep"}>
+                <span className="adm-sub">Domicilio{o.delivery_zone ? ` · ${o.delivery_zone}` : ""}</span>
+                <span className="p">{freeShippingApplies(o) ? "Envío gratis" : money(o.delivery_fee)}</span>
+              </li>
+            )}
+            <li className={o.fulfillment === "delivery" || o.coupon_code ? "" : "sep"}>
               <b>Total</b>
               <span className="p adm-money">{money(o.total)}</span>
             </li>
