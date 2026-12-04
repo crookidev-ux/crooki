@@ -837,3 +837,85 @@ test("options: leftover options on a combo don't make it orderable at price 0 (a
   );
   if (!r.ok) assert.deepEqual(r.unavailable, ["combo"]);
 });
+
+// ---- coupons ----
+const C = { id: "c1", code: "X", percent: 25, freeShipping: false };
+const pickup = { fulfillment: "pickup" as const, delivery: undefined };
+
+test("coupon: percent off the lines, pickup", () => {
+  const r = priceCart(input(pickup), makeCatalog(), C);
+  assert.ok(r.ok);
+  assert.equal(r.discount, 2500);
+  assert.equal(r.total, 7500);
+  assert.deepEqual(r.coupon, C);
+});
+
+test("coupon: the delivery fee gets no discount", () => {
+  const r = priceCart(input(), makeCatalog(), C);
+  assert.ok(r.ok);
+  assert.equal(r.discount, 2500);
+  assert.equal(r.deliveryFee, 8500);
+  assert.equal(r.total, 10000 - 2500 + 8500);
+});
+
+test("coupon: free shipping only", () => {
+  const r = priceCart(input(), makeCatalog(), { ...C, percent: 0, freeShipping: true });
+  assert.ok(r.ok);
+  assert.equal(r.deliveryFee, 0);
+  assert.equal(r.discount, 0);
+  assert.equal(r.total, r.subtotal);
+});
+
+test("coupon: percent and free shipping together", () => {
+  const r = priceCart(input(), makeCatalog(), { ...C, percent: 10, freeShipping: true });
+  assert.ok(r.ok);
+  assert.equal(r.discount, 1000);
+  assert.equal(r.deliveryFee, 0);
+  assert.equal(r.total, 9000);
+});
+
+test("coupon: rounds the discount like the database", () => {
+  const six = makeCatalog();
+  six.products.set("seis", product({ id: "seis", price: 6000 }));
+  const a = priceCart(input({ ...pickup, items: [{ productId: "seis", quantity: 1 }] }), six, { ...C, percent: 33 });
+  assert.ok(a.ok);
+  assert.equal(a.discount, 1980);
+  const odd = makeCatalog();
+  odd.products.set("raro", product({ id: "raro", price: 5001 }));
+  const b = priceCart(input({ ...pickup, items: [{ productId: "raro", quantity: 1 }] }), odd, C);
+  assert.ok(b.ok);
+  assert.equal(b.discount, 1250); // Math.round(1250.25)
+});
+
+test("coupon: 100% on pickup gives total 0", () => {
+  const r = priceCart(input(pickup), makeCatalog(), { ...C, percent: 100 });
+  assert.ok(r.ok);
+  assert.equal(r.total, 0);
+});
+
+test("coupon: no coupon means discount 0 and no coupon field", () => {
+  const r = priceCart(input(pickup), makeCatalog());
+  assert.ok(r.ok);
+  assert.equal(r.discount, 0);
+  assert.equal("coupon" in r, false);
+});
+
+test("coupon: free shipping does not unlock a restricted zone", () => {
+  const catalog = makeCatalog();
+  catalog.products.set("malteada", product({ id: "malteada", deliveryRule: "nearby" }));
+  const r = priceCart(
+    input({ items: [{ productId: "malteada", quantity: 1 }], delivery: { zoneId: "los-ejecutivos", address: "x", recipientPhone: "1" } }),
+    catalog,
+    { ...C, percent: 0, freeShipping: true },
+  );
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.equal(r.deliveryRestricted, true);
+});
+
+test("coupon: a sale price (already in the catalog) also gets the percent", () => {
+  const catalog = makeCatalog();
+  catalog.products.set("oferta", product({ id: "oferta", price: 4000 }));
+  const r = priceCart(input({ ...pickup, items: [{ productId: "oferta", quantity: 1 }] }), catalog, C);
+  assert.ok(r.ok);
+  assert.equal(r.discount, 1000);
+});

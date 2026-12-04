@@ -2,6 +2,7 @@
 // only the known fields, so anything else the browser sends (prices, totals,
 // names) is dropped and can never reach the pricing step.
 import { OUTSIDE_CITY_ZONE_ID } from "../delivery-zones.ts";
+import { normalizeCouponCode } from "../coupons.ts";
 import { MAX_LINE_QTY } from "../cart-limits.ts";
 import { AMOUNT_MISMATCH_NOTE, DOUBLE_CHARGE_NOTE, PAID_AFTER_CANCEL_NOTE } from "../payments.confirm.ts";
 import type { Fulfillment } from "@/lib/delivery-zones";
@@ -27,6 +28,8 @@ export type CheckoutInput = {
   acceptedPolicy: true;
   /** The customer saw that the shop is closed and the order is for the next opening. */
   scheduleAccepted?: true;
+  /** Already normalized (upper-case, no spaces); the server looks it up. */
+  couponCode?: string;
   items: CheckoutItemInput[];
 };
 
@@ -196,6 +199,12 @@ function parse(body: unknown): CheckoutInput {
   };
   if (delivery) value.delivery = delivery;
   if (r.scheduleAccepted === true) value.scheduleAccepted = true;
+  if (r.couponCode !== undefined && r.couponCode !== null && r.couponCode !== "") {
+    if (typeof r.couponCode !== "string") fail("couponCode is invalid");
+    const code = normalizeCouponCode(r.couponCode);
+    if (!code) fail("couponCode is invalid");
+    value.couponCode = code;
+  }
   return value;
 }
 

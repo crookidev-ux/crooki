@@ -73,3 +73,20 @@ test("optionId must be a short string and cannot be combined with combo/box/hela
     assert.equal(parseCheckoutInput(withItem(item)).ok, false, JSON.stringify(item).slice(0, 80));
   }
 });
+
+test("parseCheckoutInput normalizes the coupon code", () => {
+  const r = parseCheckoutInput({ ...body(""), couponCode: " vip-10 " });
+  assert.equal(r.ok && r.value.couponCode, "VIP-10");
+});
+
+test("parseCheckoutInput leaves out an empty or missing coupon code", () => {
+  const empty = parseCheckoutInput({ ...body(""), couponCode: "" });
+  assert.equal(empty.ok && "couponCode" in empty.value, false);
+  const none = parseCheckoutInput(body(""));
+  assert.equal(none.ok && "couponCode" in none.value, false);
+});
+
+test("parseCheckoutInput rejects an invalid or non-string coupon code", () => {
+  assert.equal(parseCheckoutInput({ ...body(""), couponCode: "a!" }).ok, false);
+  assert.equal(parseCheckoutInput({ ...body(""), couponCode: 123 }).ok, false);
+});

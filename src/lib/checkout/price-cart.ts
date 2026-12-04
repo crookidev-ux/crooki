@@ -2,6 +2,7 @@
 // the catalog loaded from the database; the browser only says what it wants.
 // The rules mirror the menu configurators (Combo/Box/HeladoConfigurator).
 import { boxUnitPrice, comboUnitPrice, heladoUnitPrice, lineDisplayName, optionUnitPrice } from "../pricing.ts";
+import type { CouponBenefit } from "../coupons.ts";
 import {
   allowedFulfillments,
   getZone,
@@ -70,6 +71,9 @@ export type PriceCartResult =
       ok: true;
       lines: PricedLine[];
       subtotal: number;
+      /** Percent coupon amount off the lines (never off the delivery fee). */
+      discount: number;
+      coupon?: CouponBenefit;
       deliveryFee: number;
       total: number;
       zone?: DeliveryZone;
@@ -264,7 +268,7 @@ function priceLine(
   };
 }
 
-export function priceCart(input: CheckoutInput, catalog: Catalog): PriceCartResult {
+export function priceCart(input: CheckoutInput, catalog: Catalog, coupon?: CouponBenefit): PriceCartResult {
   // 1. Every top-level product must exist and be orderable (409): available,
   //    in a visible category, with a positive price ("Consultar" items are not
   //    orderable) and valid money fields.
@@ -342,15 +346,19 @@ export function priceCart(input: CheckoutInput, catalog: Catalog): PriceCartResu
   }
 
   const subtotal = lines.reduce((s, l) => s + l.unit_price * l.quantity, 0);
-  const deliveryFee = money(zone?.fee ?? 0);
+  // Same arithmetic create_order_v2 re-checks: discount = round(lines * % / 100).
+  const discount = coupon ? money((subtotal * coupon.percent) / 100) : 0;
+  const deliveryFee = coupon?.freeShipping ? 0 : money(zone?.fee ?? 0);
   const result: PriceCartResult = {
     ok: true,
     lines,
     subtotal,
+    discount,
     deliveryFee,
-    total: subtotal + deliveryFee,
+    total: subtotal - discount + deliveryFee,
     hasMerch,
   };
+  if (coupon) result.coupon = coupon;
   if (zone) result.zone = zone;
   return result;
 }
