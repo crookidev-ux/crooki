@@ -125,3 +125,8 @@ test("zoneAllowed: rule none blocks every zone; any keeps far zones", () => {
   assert.equal(zoneAllowed("los-ejecutivos", { hasFood: true, deliveryRule: "any" }), true);
   assert.equal(zoneAllowed("fuera-de-cartagena", { hasFood: false, deliveryRule: "any" }), true);
 });
+
+test("deliveryFeeSettled: a free-shipping coupon makes a 0 fee final", () => {
+  assert.equal(deliveryFeeSettled({ fulfillment: "delivery", delivery_fee: 0, free_shipping: true }), true);
+  assert.equal(deliveryFeeSettled({ fulfillment: "delivery", delivery_fee: "0.00", free_shipping: false }), false);
+});

@@ -59,7 +59,8 @@ COMMENT ON COLUMN public.coupons.note IS
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS coupon_id   uuid NULL REFERENCES public.coupons(id),
   ADD COLUMN IF NOT EXISTS coupon_code text NULL,
-  ADD COLUMN IF NOT EXISTS discount    integer NOT NULL DEFAULT 0 CHECK (discount >= 0);
+  ADD COLUMN IF NOT EXISTS discount    integer NOT NULL DEFAULT 0 CHECK (discount >= 0),
+  ADD COLUMN IF NOT EXISTS free_shipping boolean NOT NULL DEFAULT false;
 
 CREATE INDEX IF NOT EXISTS idx_orders_coupon_id ON public.orders(coupon_id);
 
@@ -68,7 +69,9 @@ COMMENT ON COLUMN public.orders.coupon_id IS
 COMMENT ON COLUMN public.orders.coupon_code IS
   'Copia del código del cupón al momento del pedido, para mostrarlo aunque el cupón cambie.';
 COMMENT ON COLUMN public.orders.discount IS
-  'Pesos descontados de los productos por el cupón (el envío gratis se ve en delivery_fee = 0).';
+  'Pesos descontados de los productos por el cupón.';
+COMMENT ON COLUMN public.orders.free_shipping IS
+  'El cupón dio envío gratis: delivery_fee = 0 es definitivo, no una zona «Consultar».';
 
 -- ── 3. Usage rule ────────────────────────────────────────────────────────────
 -- An order holds its coupon if it is paid, or if it is not cancelled and is
@@ -242,7 +245,7 @@ BEGIN
     notes, total, status,
     fulfillment, delivery_zone, delivery_fee, recipient_phone,
     payment_method, payment_status, scheduled_for,
-    coupon_id, coupon_code, discount
+    coupon_id, coupon_code, discount, free_shipping
   )
   VALUES (
     p_order->>'customer_name',
@@ -261,7 +264,8 @@ BEGIN
     nullif(p_order->>'scheduled_for', '')::timestamptz,
     v_coupon.id,     -- NULL when there is no coupon
     v_coupon.code,   -- from the locked row, never from the JSON
-    v_discount::int
+    v_discount::int,
+    coalesce(v_coupon.free_shipping, false)  -- locked row; false without a coupon
   )
   RETURNING id INTO new_order_id;
 
@@ -297,6 +301,7 @@ COMMENT ON FUNCTION public.create_order_v2(jsonb, jsonb) IS
 --      DROP FUNCTION IF EXISTS public.order_holds_coupon(public.orders);
 --      DROP INDEX IF EXISTS public.idx_orders_coupon_id;
 --      ALTER TABLE public.orders DROP COLUMN IF EXISTS coupon_id,
---        DROP COLUMN IF EXISTS coupon_code, DROP COLUMN IF EXISTS discount;
+--        DROP COLUMN IF EXISTS coupon_code, DROP COLUMN IF EXISTS discount,
+--        DROP COLUMN IF EXISTS free_shipping;
 --      DROP TABLE IF EXISTS public.coupons;
 --   Dropping the columns loses which orders used a coupon: export them first.

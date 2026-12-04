@@ -245,4 +245,6 @@ export interface Order {
   coupon_code?: string | null;
   /** Coupon amount off the products. */
   discount?: number;
+  /** The coupon made delivery free: delivery_fee 0 is final. */
+  free_shipping?: boolean;
 }

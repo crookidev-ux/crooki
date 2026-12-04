@@ -121,3 +121,11 @@ test("a coupon order shows the coupon and its discount before the total", () => 
   assert.ok(l.indexOf("Cupón X: −$2.500") < l.findIndex((x) => x.startsWith("Total pagado")));
   assert.ok(!buildPaidOrderEmail(order).text.includes("Cupón"));
 });
+
+test("a free-shipping order tells the shop the delivery is free", () => {
+  const { text } = buildPaidOrderEmail({ ...order, delivery_fee: 0, coupon_code: "X", discount: 0, free_shipping: true });
+  const l = text.split("\n");
+  assert.ok(l.includes("Cupón X"), text);
+  assert.ok(l.includes("Domicilio: Envío gratis"), text);
+  assert.ok(buildPaidOrderEmail(order).text.includes(`Domicilio: $${(6000).toLocaleString("es-CO")}`));
+});

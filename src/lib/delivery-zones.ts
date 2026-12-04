@@ -113,9 +113,11 @@ export function zoneAllowed(
 export function deliveryFeeSettled(order: {
   fulfillment: Fulfillment | null;
   delivery_fee: number | string | null;
+  /** A free-shipping coupon: the 0 fee is final, not «Consultar». */
+  free_shipping?: boolean | null;
 }): boolean {
   if (order.fulfillment === "pickup" || order.fulfillment === "dine_in") return true;
-  return order.fulfillment === "delivery" && Number(order.delivery_fee) > 0;
+  return order.fulfillment === "delivery" && (order.free_shipping === true || Number(order.delivery_fee) > 0);
 }
 
 export function onlinePaymentAllowed(

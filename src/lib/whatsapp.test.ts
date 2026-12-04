@@ -132,3 +132,11 @@ test("an order without a coupon keeps the same message", () => {
   );
   assert.ok(!lines(delivery).some((x) => x.includes("Cupón")));
 });
+
+test("message rebuilt from an order row with free shipping says Envío gratis", () => {
+  // Shape of a /pedido or switch-to-qr order row: coupon fields come from the DB.
+  const row = { ...delivery, delivery_fee: 0, total: 10000, coupon_code: "X", discount: 0, free_shipping: true };
+  const msg = buildWhatsAppMessage(row);
+  assert.ok(msg.includes("*Domicilio:* Envío gratis"));
+  assert.ok(!msg.includes("por confirmar"));
+});
