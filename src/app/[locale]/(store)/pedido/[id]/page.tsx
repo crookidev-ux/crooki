@@ -146,18 +146,23 @@ export default async function OrderConfirmationPage({
   const reloadHref = `${getPathname({ href: `/pedido/${order.id}`, locale })}?${new URLSearchParams(
     Object.entries(query).flatMap(([k, v]) => (v === undefined ? [] : [[k, first(v) ?? ""]])),
   ).toString()}`;
-  const canRetry =
-    isBoldConfigured() &&
-    retryBlockReason(order, {
-      hasApprovedAttempt: attempts.some((a) => a.status === "approved"),
-      amountMismatch: hasSystemNote(order.notes, AMOUNT_MISMATCH_NOTE),
-    }) === null;
+  const retryBlock = retryBlockReason(order, {
+    hasApprovedAttempt: attempts.some((a) => a.status === "approved"),
+    amountMismatch: hasSystemNote(order.notes, AMOUNT_MISMATCH_NOTE),
+  });
+  const canRetry = isBoldConfigured() && retryBlock === null;
+  // The coupon was released (unpaid for over 2 h): no retry and no QR switch.
+  const couponExpired = view === "failed" && retryBlock === "coupon_expired";
 
   const header = {
     paid: { Icon: CheckCircle2, title: t("paid_title"), body: t("paid_body") },
     confirming: { Icon: Clock, title: t("confirming_title"), body: t("confirming_body") },
     review: { Icon: Clock, title: t("review_title"), body: t("review_body") },
-    failed: { Icon: CircleAlert, title: t("failed_title"), body: t("failed_body") },
+    failed: {
+      Icon: CircleAlert,
+      title: t("failed_title"),
+      body: couponExpired ? t("coupon_expired_body") : t("failed_body"),
+    },
     qr: { Icon: CheckCircle2, title: t("title"), body: qrPay ? t("qr_subtitle") : t("subtitle") },
   }[view];
   const HeaderIcon = header.Icon;
@@ -231,7 +236,7 @@ export default async function OrderConfirmationPage({
           </a>
         )}
 
-        {view === "failed" && (
+        {view === "failed" && !couponExpired && (
           <div className="mb-6">
             <OrderPaymentActions
               orderId={order.id}

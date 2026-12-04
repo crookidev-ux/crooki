@@ -137,3 +137,25 @@ test("qrSwitchBoldAction maps Bold's live status of an open attempt", () => {
   assert.equal(qrSwitchBoldAction(null), "proceed");
   assert.equal(qrSwitchBoldAction(undefined), "proceed");
 });
+
+test("retryBlockReason: a coupon order stops being payable once it no longer holds the coupon (2 h)", () => {
+  const now = Date.parse("2026-12-04T15:00:00Z");
+  const ago = (ms: number) => new Date(now - ms).toISOString();
+  const min = 60_000;
+  const ok = { payment_method: "bold", payment_status: "rejected", status: "pending" };
+  assert.equal(
+    retryBlockReason({ ...ok, coupon_id: "c1", created_at: ago(121 * min) }, {}, now),
+    "coupon_expired",
+  );
+  assert.equal(retryBlockReason({ ...ok, coupon_id: "c1", created_at: ago(119 * min) }, {}, now), null);
+  assert.equal(retryBlockReason({ ...ok, coupon_id: null, created_at: ago(48 * 60 * min) }, {}, now), null);
+  // The QR switch follows the same rule.
+  assert.equal(
+    qrSwitchBlockReason({ ...ok, notes: null, coupon_id: "c1", created_at: ago(121 * min) }, false, now),
+    "coupon_expired",
+  );
+  assert.equal(
+    qrSwitchBlockReason({ ...ok, notes: null, coupon_id: "c1", created_at: ago(119 * min) }, false, now),
+    null,
+  );
+});

@@ -242,6 +242,7 @@ export interface Order {
   paid_at: string | null;
   /** Placed while the shop was closed: prepared at this opening (ISO). */
   scheduled_for?: string | null;
+  coupon_id?: string | null;
   coupon_code?: string | null;
   /** Coupon amount off the products. */
   discount?: number;

@@ -19,6 +19,8 @@ type OrderRow = {
   payment_status: string;
   status: string;
   notes: string | null;
+  coupon_id: string | null;
+  created_at: string;
 };
 
 export async function POST(request: Request) {
@@ -44,7 +46,7 @@ export async function POST(request: Request) {
     const supabase = createServiceClient();
     const { data, error: dbError } = await supabase
       .from("orders")
-      .select("id, total, customer_name, customer_email, customer_phone, payment_method, payment_status, status, notes")
+      .select("id, total, customer_name, customer_email, customer_phone, payment_method, payment_status, status, notes, coupon_id, created_at")
       .eq("id", orderId)
       .maybeSingle();
     if (dbError) {

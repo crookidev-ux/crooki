@@ -177,6 +177,7 @@
     "reload": "Recargar",
     "failed_title": "El pago no se completó",
     "failed_body": "Puedes intentarlo de nuevo o pagar con QR.",
+    "coupon_expired_body": "Pasaron más de 2 horas sin pago y el cupón de este pedido se liberó. Haz un pedido nuevo para usarlo.",
     "retry": "Intentar de nuevo",
     "retrying": "Abriendo el pago…",
     "retry_error": "No pudimos abrir el pago. Inténtalo de nuevo.",

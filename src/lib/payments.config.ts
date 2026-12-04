@@ -18,19 +18,36 @@ export type BoldConfigInput = {
 };
 
 /**
+ * How long an unpaid Bold order holds its coupon. MUST match the
+ * `interval '2 hours'` in order_holds_coupon (migration 20261204000000_coupons.sql).
+ */
+export const COUPON_HOLD_MS = 2 * 60 * 60 * 1000;
+
+/**
  * Why an order cannot get a new online payment attempt, or null when it can:
  * only Bold orders that are not paid and not cancelled/delivered. `review`:
  * Bold already took money for it (an approved attempt, or an approval with a
  * different amount flagged in the notes), so another charge could double it.
+ * `coupon_expired`: a coupon order older than COUPON_HOLD_MS no longer holds
+ * its coupon, so paying it (or switching it to QR) would use the coupon again
+ * without the usage check.
  */
 export function retryBlockReason(
-  order: { payment_method: string; payment_status: string; status: string },
+  order: {
+    payment_method: string;
+    payment_status: string;
+    status: string;
+    coupon_id?: string | null;
+    created_at?: string;
+  },
   payments: { hasApprovedAttempt?: boolean; amountMismatch?: boolean } = {},
-): "not_bold" | "paid" | "closed" | "review" | null {
+  now = Date.now(),
+): "not_bold" | "paid" | "closed" | "review" | "coupon_expired" | null {
   if (order.payment_method !== "bold") return "not_bold";
   if (order.payment_status === "paid") return "paid";
   if (order.status === "cancelled" || order.status === "delivered") return "closed";
   if (payments.hasApprovedAttempt || payments.amountMismatch) return "review";
+  if (order.coupon_id && now - Date.parse(order.created_at ?? "") > COUPON_HOLD_MS) return "coupon_expired";
   return null;
 }
 
@@ -41,13 +58,15 @@ export function retryBlockReason(
  * payment the shop must review.
  */
 export function qrSwitchBlockReason(
-  order: { payment_method: string; payment_status: string; status: string; notes: string | null },
+  order: Parameters<typeof retryBlockReason>[0] & { notes: string | null },
   hasApprovedAttempt: boolean,
+  now = Date.now(),
 ): ReturnType<typeof retryBlockReason> {
-  return retryBlockReason(order, {
-    hasApprovedAttempt,
-    amountMismatch: hasSystemNote(order.notes, AMOUNT_MISMATCH_NOTE),
-  });
+  return retryBlockReason(
+    order,
+    { hasApprovedAttempt, amountMismatch: hasSystemNote(order.notes, AMOUNT_MISMATCH_NOTE) },
+    now,
+  );
 }
 
 /**

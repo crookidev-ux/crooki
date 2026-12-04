@@ -177,6 +177,7 @@
     "reload": "Reload",
     "failed_title": "The payment didn't go through",
     "failed_body": "You can try again or pay with QR.",
+    "coupon_expired_body": "More than 2 hours went by without payment, so the coupon on this order was released. Place a new order to use it.",
     "retry": "Try again",
     "retrying": "Opening payment…",
     "retry_error": "We couldn't open the payment. Please try again.",
