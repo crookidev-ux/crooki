@@ -150,7 +150,14 @@
     "closed_body": "We're open every day from 11 a.m. to 9 p.m. You can order now and we'll prepare it on {day}, from 11 a.m.",
     "closed_accept": "I understand my order will be prepared when the shop next opens",
     "closed_required": "Please confirm your order will be prepared when we open",
-    "closed_now": "The shop just closed. Check the notice and confirm to schedule your order."
+    "closed_now": "The shop just closed. Check the notice and confirm to schedule your order.",
+    "coupon_toggle": "Have a coupon?",
+    "coupon_label": "Coupon code",
+    "coupon_apply": "Apply",
+    "coupon_remove": "Remove",
+    "coupon_invalid": "This coupon isn't valid",
+    "coupon_line": "Coupon {code}",
+    "free_shipping": "Free delivery"
   },
   "confirmation": {
     "title": "Order received!",
@@ -179,6 +186,8 @@
     "summary": "Summary",
     "delivery_fee": "Delivery",
     "total": "Total",
+    "coupon_line": "Coupon {code}",
+    "free_shipping": "Free delivery",
     "customer": "Customer",
     "fulfillment": "Fulfillment",
     "fulfillment_delivery": "Delivery",

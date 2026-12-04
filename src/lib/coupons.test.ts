@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COUPON_CODE_RE, couponBenefitLabel, generateCouponCode, normalizeCouponCode } from "./coupons.ts";
+import { COUPON_CODE_RE, couponBenefitLabel, couponPreview, generateCouponCode, normalizeCouponCode } from "./coupons.ts";
 
 test("normalizeCouponCode trims, removes inner spaces and upper-cases", () => {
   assert.equal(normalizeCouponCode(" crooki 25 "), "CROOKI25");
@@ -24,4 +24,24 @@ test("couponBenefitLabel describes percent, free shipping or both", () => {
   assert.equal(couponBenefitLabel({ percent: 25, freeShipping: false }), "25 %");
   assert.equal(couponBenefitLabel({ percent: 0, freeShipping: true }), "Envío gratis");
   assert.equal(couponBenefitLabel({ percent: 10, freeShipping: true }), "10 % + envío gratis");
+});
+
+test("couponPreview: no coupon keeps subtotal + fee", () => {
+  assert.deepEqual(couponPreview(30000, 5000, null), { discount: 0, freeShipping: false, deliveryFee: 5000, total: 35000 });
+});
+
+test("couponPreview: percent rounds like the server and never touches the fee", () => {
+  assert.deepEqual(couponPreview(10333, 5000, { percent: 15, freeShipping: false }), {
+    discount: 1550,
+    freeShipping: false,
+    deliveryFee: 5000,
+    total: 13783,
+  });
+});
+
+test("couponPreview: free shipping only for a fixed-fee zone", () => {
+  assert.equal(couponPreview(20000, 6000, { percent: 0, freeShipping: true }).total, 20000);
+  const consultar = couponPreview(20000, null, { percent: 10, freeShipping: true });
+  assert.deepEqual(consultar, { discount: 2000, freeShipping: false, deliveryFee: 0, total: 18000 });
+  assert.equal(couponPreview(20000, undefined, { percent: 0, freeShipping: true }).freeShipping, false);
 });

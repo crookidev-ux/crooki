@@ -24,3 +24,19 @@ export function couponBenefitLabel({ percent, freeShipping }: Pick<CouponBenefit
   if (percent > 0) return freeShipping ? `${percent} % + envío gratis` : `${percent} %`;
   return "Envío gratis";
 }
+
+/**
+ * Checkout preview of a coupon (priceCart on the server decides). The percent
+ * comes off the lines; free shipping only where the zone has a fixed fee,
+ * like freeShippingApplies: a «Consultar» fee stays to be agreed.
+ */
+export function couponPreview(
+  subtotal: number,
+  zoneFee: number | null | undefined,
+  coupon: Pick<CouponBenefit, "percent" | "freeShipping"> | null,
+) {
+  const discount = coupon ? Math.round((subtotal * coupon.percent) / 100) : 0;
+  const freeShipping = Boolean(coupon?.freeShipping) && zoneFee != null;
+  const deliveryFee = freeShipping ? 0 : (zoneFee ?? 0);
+  return { discount, freeShipping, deliveryFee, total: subtotal - discount + deliveryFee };
+}

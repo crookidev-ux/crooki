@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 import { useCartStore } from "@/store/cart";
 import { useRouter, Link } from "@/i18n/navigation";
 import { toast } from "sonner";
-import { ShoppingBag, ArrowLeft, Loader2, CreditCard, QrCode, Info, MessageCircle, Clock } from "lucide-react";
+import { ShoppingBag, ArrowLeft, Loader2, CreditCard, QrCode, Info, MessageCircle, Clock, Tag } from "lucide-react";
+import { couponPreview, normalizeCouponCode } from "@/lib/coupons";
 import {
   allowedFulfillments,
   getZone,
@@ -58,7 +59,10 @@ type CheckoutErr = {
   opensAt?: string;
   deliveryRestricted?: boolean;
   captcha?: boolean;
+  coupon?: boolean;
 };
+
+type AppliedCoupon = { code: string; percent: number; freeShipping: boolean };
 
 type PreparedPayment = { key: string; orderId: string; total: number; bold: BoldClientConfig };
 
@@ -200,6 +204,11 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
   const isClosed = opensAt !== null;
   const [scheduleAccepted, setScheduleAccepted] = useState(false);
   const [scheduleError, setScheduleError] = useState(false);
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+  const [couponOpen, setCouponOpen] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [couponChecking, setCouponChecking] = useState(false);
+  const [couponError, setCouponError] = useState(false);
 
   const set = (key: keyof FormData) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -224,8 +233,8 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
   const isOutsideCity = zoneId === OUTSIDE_CITY_ZONE_ID;
 
   const subtotal = total();
-  const deliveryFee = zone?.fee ?? 0;
-  const totalPreview = subtotal + deliveryFee;
+  // Preview only: the server prices the coupon again when the order is placed.
+  const { discount, freeShipping, deliveryFee, total: totalPreview } = couponPreview(subtotal, zone?.fee, coupon);
 
   const buildBody = (paymentMethod: "bold" | "qr"): CheckoutInput => {
     const body: CheckoutInput = {
@@ -236,6 +245,7 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
       paymentMethod,
       acceptedPolicy: true,
       ...(isClosed && scheduleAccepted ? { scheduleAccepted: true as const } : {}),
+      ...(coupon ? { couponCode: coupon.code } : {}),
       items: items.map(toItemInput),
     };
     if (isDelivery && zoneId) {
@@ -249,12 +259,13 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
     return body;
   };
 
-  // A server-priced payment is reused only while nothing in the request changed.
+  // A server-priced payment is reused only while nothing in the request changed
+  // (the coupon code is part of the body, so it is part of the key).
   const boldKey = JSON.stringify(buildBody("bold"));
   const activePrepared = prepared && prepared.key === boldKey ? prepared : null;
   const displayTotal = activePrepared ? activePrepared.total : totalPreview;
-  // Keep the visible arithmetic consistent: subtotal + domicilio = total.
-  const displaySubtotal = activePrepared ? activePrepared.total - deliveryFee : subtotal;
+  // Keep the visible arithmetic consistent: subtotal − cupón + domicilio = total.
+  const displaySubtotal = activePrepared ? activePrepared.total - deliveryFee + discount : subtotal;
 
   // «Pagar» is hidden for barrios whose fee is agreed over WhatsApp. With no
   // barrio picked yet it stays visible; validation asks for the barrio.
@@ -327,6 +338,12 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
       toast.error(t("captcha_failed"));
       return;
     }
+    // Used up or deactivated since «Aplicar» (409), or a malformed code (400).
+    if (data.coupon || (status === 400 && data.error === "couponCode is invalid")) {
+      setCoupon(null);
+      toast.error(t("coupon_invalid"));
+      return;
+    }
     if (data.deliveryRestricted) {
       // The rules changed while this page was open: say why, not «try again».
       toast.error(t("delivery_rejected"));
@@ -360,6 +377,50 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
       return { res, data };
     } finally {
       turnstileRef.current?.reset();
+    }
+  };
+
+  const applyCoupon = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (couponChecking || !captchaReady) return;
+    const code = normalizeCouponCode(couponInput);
+    if (!code) {
+      setCouponError(true);
+      return;
+    }
+    setCouponError(false);
+    setCouponChecking(true);
+    try {
+      const res = await fetch("/api/coupon/check", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(captchaToken ? { "x-turnstile-token": captchaToken } : {}),
+        },
+        body: JSON.stringify({ code }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        valid?: boolean;
+        percent?: number;
+        freeShipping?: boolean;
+        captcha?: boolean;
+      };
+      if (res.ok && data.valid) {
+        setCoupon({ code, percent: data.percent ?? 0, freeShipping: data.freeShipping === true });
+        setCouponInput("");
+        setCouponOpen(false);
+      } else if (res.ok) {
+        setCouponError(true);
+      } else {
+        toast.error(data.captcha ? t("captcha_failed") : t("error_generic"));
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error(t("error_generic"));
+    } finally {
+      // The token was spent: the order submit waits for a fresh one.
+      turnstileRef.current?.reset();
+      setCouponChecking(false);
     }
   };
 
@@ -807,16 +868,95 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
                 })}
               </div>
 
+              <div className="border-t py-3">
+                {coupon ? (
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="flex items-center gap-2 font-semibold text-gray-700 min-w-0">
+                      <Tag aria-hidden="true" className="w-4 h-4 shrink-0" style={{ color: BRAND }} />
+                      <span className="truncate">{t("coupon_line", { code: coupon.code })}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCoupon(null)}
+                      disabled={busy}
+                      className="min-h-11 px-2 text-sm font-semibold underline underline-offset-2 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b0031]"
+                      style={{ color: BRAND }}
+                    >
+                      {t("coupon_remove")}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      aria-expanded={couponOpen}
+                      aria-controls="checkout-coupon-form"
+                      onClick={() => setCouponOpen((o) => !o)}
+                      className="min-h-11 text-sm font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b0031]"
+                      style={{ color: BRAND }}
+                    >
+                      {t("coupon_toggle")}
+                    </button>
+                    {couponOpen && (
+                      <form id="checkout-coupon-form" onSubmit={applyCoupon} noValidate className="mt-2">
+                        <label htmlFor="checkout-coupon" className="block text-sm font-semibold mb-1.5 text-gray-700">
+                          {t("coupon_label")}
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            id="checkout-coupon"
+                            type="text"
+                            autoComplete="off"
+                            autoCapitalize="characters"
+                            spellCheck={false}
+                            maxLength={40}
+                            value={couponInput}
+                            onChange={(e) => {
+                              setCouponInput(e.target.value);
+                              setCouponError(false);
+                            }}
+                            aria-invalid={couponError ? true : undefined}
+                            aria-describedby={couponError ? "checkout-coupon-error" : undefined}
+                            className={`${inputClass(couponError)} min-w-0 uppercase`}
+                          />
+                          <button
+                            type="submit"
+                            disabled={couponChecking || !captchaReady || !couponInput.trim()}
+                            aria-busy={couponChecking ? true : undefined}
+                            className="shrink-0 min-h-11 px-5 rounded-xl border-2 font-bold text-sm bg-white hover:bg-[#fdf8f0] disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b0031] flex items-center gap-2"
+                            style={{ borderColor: BRAND, color: BRAND }}
+                          >
+                            {couponChecking && <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />}
+                            {t("coupon_apply")}
+                          </button>
+                        </div>
+                        {couponError && (
+                          <p id="checkout-coupon-error" role="alert" className="text-red-500 text-xs mt-1">
+                            {t("coupon_invalid")}
+                          </p>
+                        )}
+                      </form>
+                    )}
+                  </>
+                )}
+              </div>
+
               <dl className="border-t pt-4 flex flex-col gap-2 text-sm">
                 <div className="flex justify-between items-center text-gray-600">
                   <dt>{t("subtotal")}</dt>
                   <dd>{money(displaySubtotal)}</dd>
                 </div>
+                {coupon && discount > 0 && (
+                  <div className="flex justify-between items-center text-gray-600 gap-3">
+                    <dt>{t("coupon_line", { code: coupon.code })}</dt>
+                    <dd>−{money(discount)}</dd>
+                  </div>
+                )}
                 {isDelivery && zone && (
                   <div className="flex justify-between items-center text-gray-600 gap-3">
                     <dt>{t("delivery_fee")}</dt>
                     <dd className={zone.fee == null ? "italic text-right" : undefined}>
-                      {zone.fee != null ? money(zone.fee) : t("zone_fee_tbd")}
+                      {freeShipping ? t("free_shipping") : zone.fee != null ? money(zone.fee) : t("zone_fee_tbd")}
                     </dd>
                   </div>
                 )}

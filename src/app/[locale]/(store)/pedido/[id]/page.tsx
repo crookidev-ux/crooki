@@ -21,7 +21,7 @@ import { reconcileBoldOrder } from "@/lib/payments.reconcile";
 import { hasSystemNote } from "@/lib/payments.confirm";
 import { retryBlockReason } from "@/lib/payments.config";
 import { isBoldConfigured } from "@/lib/bold";
-import { deliveryFeeSettled } from "@/lib/delivery-zones";
+import { deliveryFeeSettled, freeShippingApplies } from "@/lib/delivery-zones";
 import { openingDayLabel } from "@/lib/store-hours";
 import type { Order, OrderItem, PaymentAttempt } from "@/lib/types";
 import OrderPaymentActions from "@/components/order/OrderPaymentActions";
@@ -137,6 +137,8 @@ export default async function OrderConfirmationPage({
 
   const total = Number(order.total);
   const fee = Number(order.delivery_fee) || 0;
+  const discount = Number(order.discount) || 0;
+  const freeShipping = freeShippingApplies(order);
   const notes = customerNotes(order.notes);
   const isDelivery = order.fulfillment === "delivery";
   const fulfillmentLabel = t(`fulfillment_${order.fulfillment ?? "delivery"}`);
@@ -309,11 +311,19 @@ export default async function OrderConfirmationPage({
                 </span>
               </div>
             ))}
-            {fee > 0 && (
+            {discount > 0 && (
+              <div className="flex justify-between gap-4 text-sm">
+                <span className="text-gray-600">{t("coupon_line", { code: order.coupon_code ?? "" })}</span>
+                <span className="font-semibold whitespace-nowrap">
+                  −${discount.toLocaleString("es-CO")}
+                </span>
+              </div>
+            )}
+            {(fee > 0 || freeShipping) && (
               <div className="flex justify-between gap-4 text-sm">
                 <span className="text-gray-600">{t("delivery_fee")}</span>
                 <span className="font-semibold whitespace-nowrap">
-                  ${fee.toLocaleString("es-CO")}
+                  {freeShipping ? t("free_shipping") : `$${fee.toLocaleString("es-CO")}`}
                 </span>
               </div>
             )}

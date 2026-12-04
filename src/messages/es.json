@@ -150,7 +150,14 @@
     "closed_body": "Atendemos todos los días de 11 a. m. a 9 p. m. Puedes hacer tu pedido ahora: lo prepararemos el {day}, desde las 11 a. m.",
     "closed_accept": "Entiendo que mi pedido se preparará en el próximo horario de apertura",
     "closed_required": "Confirma que tu pedido se preparará cuando abramos",
-    "closed_now": "El local acaba de cerrar. Revisa el aviso y confirma para programar tu pedido."
+    "closed_now": "El local acaba de cerrar. Revisa el aviso y confirma para programar tu pedido.",
+    "coupon_toggle": "¿Tienes un cupón?",
+    "coupon_label": "Código del cupón",
+    "coupon_apply": "Aplicar",
+    "coupon_remove": "Quitar",
+    "coupon_invalid": "Este cupón no es válido",
+    "coupon_line": "Cupón {code}",
+    "free_shipping": "Envío gratis"
   },
   "confirmation": {
     "title": "¡Pedido recibido!",
@@ -179,6 +186,8 @@
     "summary": "Resumen",
     "delivery_fee": "Domicilio",
     "total": "Total",
+    "coupon_line": "Cupón {code}",
+    "free_shipping": "Envío gratis",
     "customer": "Cliente",
     "fulfillment": "Entrega",
     "fulfillment_delivery": "Domicilio",
