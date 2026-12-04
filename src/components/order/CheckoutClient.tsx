@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { effectivePrice } from "@/lib/promo";
 import { useTranslations } from "next-intl";
 import { useCartStore } from "@/store/cart";
@@ -209,6 +209,16 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
   const [couponInput, setCouponInput] = useState("");
   const [couponChecking, setCouponChecking] = useState(false);
   const [couponError, setCouponError] = useState(false);
+  // Applying or removing a coupon unmounts the focused control: move focus to
+  // its replacement once it renders, so keyboard users don't land on <body>.
+  const couponFocus = useRef<"remove" | "toggle" | null>(null);
+  const couponRemoveRef = useRef<HTMLButtonElement>(null);
+  const couponToggleRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (couponFocus.current === "remove") couponRemoveRef.current?.focus();
+    else if (couponFocus.current === "toggle") couponToggleRef.current?.focus();
+    couponFocus.current = null;
+  }, [coupon]);
 
   const set = (key: keyof FormData) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -406,6 +416,7 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
         captcha?: boolean;
       };
       if (res.ok && data.valid) {
+        couponFocus.current = "remove";
         setCoupon({ code, percent: data.percent ?? 0, freeShipping: data.freeShipping === true });
         setCouponInput("");
         setCouponOpen(false);
@@ -877,7 +888,11 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
                     </span>
                     <button
                       type="button"
-                      onClick={() => setCoupon(null)}
+                      ref={couponRemoveRef}
+                      onClick={() => {
+                        couponFocus.current = "toggle";
+                        setCoupon(null);
+                      }}
                       disabled={busy}
                       className="min-h-11 px-2 text-sm font-semibold underline underline-offset-2 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b0031]"
                       style={{ color: BRAND }}
@@ -889,6 +904,7 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
                   <>
                     <button
                       type="button"
+                      ref={couponToggleRef}
                       aria-expanded={couponOpen}
                       aria-controls="checkout-coupon-form"
                       onClick={() => setCouponOpen((o) => !o)}
