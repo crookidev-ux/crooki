@@ -13,6 +13,7 @@ import { buildWhatsAppOrderUrl } from "@/lib/whatsapp";
 import { sendCustomerOrderEmail } from "@/lib/notify";
 import { storeStatus } from "@/lib/store-hours";
 import { verifyTurnstile } from "@/lib/turnstile";
+import { findUsableCoupon } from "@/lib/coupons.server";
 import { after } from "next/server";
 
 type CheckoutResponse = {
@@ -21,6 +22,8 @@ type CheckoutResponse = {
   whatsappUrl?: string;
   bold?: BoldClientConfig;
 };
+
+const invalidCoupon = () => Response.json({ error: "Invalid coupon", coupon: true }, { status: 409 });
 
 const error = (status: number, message: string, unavailable?: string[]) =>
   Response.json(unavailable ? { error: message, unavailable } : { error: message }, { status });
@@ -63,11 +66,13 @@ export async function POST(request: Request) {
 
   try {
     const supabase = createServiceClient();
+    const coupon = input.couponCode ? await findUsableCoupon(supabase, input.couponCode) : undefined;
+    if (coupon === null) return invalidCoupon();
     const catalog = await loadCatalog(
       supabase,
       input.items.map((i) => i.productId),
     );
-    const priced = priceCart(input, catalog);
+    const priced = priceCart(input, catalog, coupon);
     if (!priced.ok) {
       if (priced.deliveryRestricted) {
         return Response.json({ error: priced.error, deliveryRestricted: true }, { status: priced.status });
@@ -84,6 +89,8 @@ export async function POST(request: Request) {
       p_order: payload,
       p_items: buildOrderItems(priced.lines),
     });
+    // The coupon was used up (or deactivated) between the lookup and the order.
+    if (rpcError?.message?.includes("coupon_unavailable")) return invalidCoupon();
     if (rpcError || typeof orderId !== "string") {
       console.error("[checkout] create_order_v2 failed", rpcError ?? { orderId });
       return error(500, "Could not create the order");
@@ -92,7 +99,7 @@ export async function POST(request: Request) {
     const response: CheckoutResponse = { orderId, total: priced.total };
     if (input.paymentMethod === "qr") {
       response.whatsappUrl = buildWhatsAppOrderUrl(
-        buildWhatsAppOrder(orderId, payload, priced.lines),
+        buildWhatsAppOrder(orderId, payload, priced.lines, priced.coupon),
       );
       // After the response, so the customer is not kept waiting; never throws.
       after(() =>

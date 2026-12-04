@@ -34,6 +34,11 @@ export interface WhatsAppOrder {
   qr_receipt?: boolean;
   /** Placed while the shop was closed: prepared at this opening (ISO). */
   scheduled_for?: string | null;
+  coupon_code?: string | null;
+  /** Coupon amount off the products. */
+  discount?: number;
+  /** The coupon made delivery free (delivery_fee is then 0). */
+  free_shipping?: boolean;
   order_items: WhatsAppOrderItem[];
 }
 
@@ -68,6 +73,7 @@ export function buildWhatsAppMessage(order: WhatsAppOrder): string {
   const isDelivery = order.fulfillment === "delivery";
   const fee = Number(order.delivery_fee) || 0;
   const notes = customerNotes(order.notes);
+  const discount = Number(order.discount) || 0;
 
   const itemLines = order.order_items
     .map(
@@ -94,7 +100,14 @@ export function buildWhatsAppMessage(order: WhatsAppOrder): string {
     `*Productos:*`,
     itemLines,
     ``,
-    fee > 0
+    order.coupon_code
+      ? discount > 0
+        ? `Cupón ${order.coupon_code}: −${money(discount)}`
+        : `Cupón ${order.coupon_code}`
+      : null,
+    isDelivery && order.free_shipping
+      ? `*Domicilio:* Envío gratis`
+      : fee > 0
       ? `*Domicilio:* ${money(fee)}`
       : isDelivery && order.delivery_zone
         ? // «Consultar» zones (e.g. outside the city): the fee is agreed over WhatsApp.

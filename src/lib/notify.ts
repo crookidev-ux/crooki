@@ -29,6 +29,8 @@ export type PaidOrderEmailInput = {
   delivery_fee: Money;
   recipient_phone: string | null;
   scheduled_for?: string | null;
+  coupon_code?: string | null;
+  discount?: Money;
   order_items: Array<{ product_name: string; quantity: number; unit_price: Money }>;
 };
 
@@ -70,6 +72,12 @@ export function buildPaidOrderEmail(
     "Productos:",
     ...items,
     "",
+    // shortcut: free shipping is not stored on the order (only delivery_fee = 0), so only the coupon line shows.
+    order.coupon_code
+      ? Number(order.discount) > 0
+        ? `Cupón ${order.coupon_code}: −${money(order.discount ?? 0)}`
+        : `Cupón ${order.coupon_code}`
+      : null,
     isDelivery ? `Domicilio: ${money(order.delivery_fee)}` : null,
     `Total pagado: ${money(order.total)}`,
     `Ref. Bold: ${boldPaymentId || "(sin referencia)"}`,

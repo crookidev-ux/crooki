@@ -113,3 +113,11 @@ test("paid-after-cancel alert asks for a refund", () => {
   assert.match(text, /\$29\.900/);
   assert.match(text, /devolución/);
 });
+
+test("a coupon order shows the coupon and its discount before the total", () => {
+  const { text } = buildPaidOrderEmail({ ...order, coupon_code: "X", discount: 2500 }, "BOLD-TX-1");
+  const l = text.split("\n");
+  assert.ok(l.includes("Cupón X: −$2.500"), text);
+  assert.ok(l.indexOf("Cupón X: −$2.500") < l.findIndex((x) => x.startsWith("Total pagado")));
+  assert.ok(!buildPaidOrderEmail(order).text.includes("Cupón"));
+});

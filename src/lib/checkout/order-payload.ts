@@ -2,6 +2,7 @@
 // server-computed prices into the `create_order_v2` payload and the WhatsApp
 // order. No I/O here, so it is unit-tested with node:test.
 import { OUTSIDE_CITY_ZONE_ID } from "../delivery-zones.ts";
+import type { CouponBenefit } from "../coupons.ts";
 import type { CheckoutInput } from "@/lib/checkout/schema";
 import type { PricedLine } from "@/lib/checkout/price-cart";
 import type { DeliveryZone, Fulfillment } from "@/lib/delivery-zones";
@@ -12,6 +13,8 @@ export type PricedCart = {
   deliveryFee: number;
   total: number;
   zone?: DeliveryZone;
+  discount?: number;
+  coupon?: CouponBenefit;
 };
 
 export type OrderPayload = {
@@ -29,6 +32,10 @@ export type OrderPayload = {
   payment_status: "unpaid";
   /** Next opening (ISO) when the order was placed with the shop closed. */
   scheduled_for: string | null;
+  coupon_id: string | null;
+  coupon_code: string | null;
+  /** Percent coupon amount off the products (create_order_v2 re-checks it). */
+  discount: number;
 };
 
 /** Delivery address as stored: "" when not delivered, "{city} · {address}" outside the city. */
@@ -60,6 +67,9 @@ export function buildOrderPayload(
     // Always created unpaid; createAttempt moves Bold orders to awaiting_payment.
     payment_status: "unpaid",
     scheduled_for: scheduledFor,
+    coupon_id: priced.coupon?.id ?? null,
+    coupon_code: priced.coupon?.code ?? null,
+    discount: priced.discount ?? 0,
   };
 }
 
@@ -77,6 +87,7 @@ export function buildWhatsAppOrder(
   orderId: string,
   payload: OrderPayload,
   lines: PricedLine[],
+  coupon?: CouponBenefit,
 ): WhatsAppOrder {
   return {
     id: orderId,
@@ -90,6 +101,9 @@ export function buildWhatsAppOrder(
     delivery_fee: payload.delivery_fee,
     payment_status: payload.payment_status,
     scheduled_for: payload.scheduled_for,
+    coupon_code: payload.coupon_code,
+    discount: payload.discount,
+    free_shipping: coupon?.freeShipping ?? false,
     order_items: lines.map((l) => ({
       product_name: l.product_name,
       quantity: l.quantity,

@@ -110,3 +110,25 @@ test("a scheduled order tells the shop when to prepare it", () => {
   assert.ok(l.includes("🕚 *PROGRAMADO:* martes, 3 de noviembre, desde las 11 a. m."));
   assert.ok(!lines(delivery).some((x) => x.includes("PROGRAMADO")));
 });
+
+test("a coupon order shows the coupon line before the total", () => {
+  const l = lines({ ...delivery, total: 14500, coupon_code: "X", discount: 2500 });
+  const i = l.indexOf("Cupón X: −$2.500");
+  assert.ok(i >= 0);
+  assert.ok(i < l.indexOf("*Total: $14.500*"));
+});
+
+test("free shipping replaces the delivery fee line", () => {
+  const l = lines({ ...delivery, delivery_fee: 0, coupon_code: "X", discount: 0, free_shipping: true });
+  assert.ok(l.includes("*Domicilio:* Envío gratis"));
+  assert.ok(l.includes("Cupón X"));
+  assert.ok(!l.some((x) => x.includes("por confirmar")));
+});
+
+test("an order without a coupon keeps the same message", () => {
+  assert.equal(
+    buildWhatsAppMessage({ ...delivery, coupon_code: null, discount: 0, free_shipping: false }),
+    buildWhatsAppMessage(delivery),
+  );
+  assert.ok(!lines(delivery).some((x) => x.includes("Cupón")));
+});

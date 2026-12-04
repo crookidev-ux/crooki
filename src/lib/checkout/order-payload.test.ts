@@ -36,6 +36,9 @@ test("pickup order: empty address, no zone, no recipient phone, unpaid", () => {
     payment_method: "bold",
     payment_status: "unpaid",
     scheduled_for: null,
+    coupon_id: null,
+    coupon_code: null,
+    discount: 0,
   });
 });
 
@@ -94,4 +97,25 @@ test("WhatsApp order falls back to the customer phone and null notes", () => {
   assert.equal(w.delivery_fee, 0);
   assert.equal(w.payment_status, "unpaid");
   assert.deepEqual(w.order_items, [{ product_name: "Galleta", quantity: 2, unit_price: 5000 }]);
+});
+
+const C = { id: "c1", code: "X", percent: 25, freeShipping: false };
+
+test("a coupon order stores the coupon id, code and discount", () => {
+  const p = buildOrderPayload(base, { lines, deliveryFee: 0, total: 7500, discount: 2500, coupon: C });
+  assert.equal(p.coupon_id, "c1");
+  assert.equal(p.coupon_code, "X");
+  assert.equal(p.discount, 2500);
+  const w = buildWhatsAppOrder("id-1", { ...p, payment_method: "qr" }, lines, { ...C, freeShipping: true });
+  assert.equal(w.coupon_code, "X");
+  assert.equal(w.discount, 2500);
+  assert.equal(w.free_shipping, true);
+});
+
+test("an order without a coupon stores null coupon fields and no discount", () => {
+  const p = buildOrderPayload(base, { lines, deliveryFee: 0, total: 10000 });
+  assert.equal(p.coupon_id, null);
+  assert.equal(p.coupon_code, null);
+  assert.equal(p.discount, 0);
+  assert.equal(buildWhatsAppOrder("id-1", p, lines).free_shipping, false);
 });
