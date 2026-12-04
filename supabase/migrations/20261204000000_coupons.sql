@@ -87,6 +87,10 @@ AS $$
                    AND o.created_at < now() - interval '2 hours'));
 $$;
 
+-- Not callable by anon; authenticated keeps it for the coupon_usage view.
+REVOKE ALL ON FUNCTION public.order_holds_coupon(public.orders) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.order_holds_coupon(public.orders) TO authenticated, service_role;
+
 COMMENT ON FUNCTION public.order_holds_coupon(public.orders) IS
   'Regla de uso: el pedido ocupa su cupón si está pagado, o si no está cancelado y no es un pago de Bold abandonado (sin pagar y creado hace más de 2 horas).';
 
@@ -219,11 +223,11 @@ BEGIN
     -- round(numeric) rounds half away from zero, like JS Math.round for
     -- positive values, so this matches price-cart.ts.
     IF v_discount <> round(v_lines * v_coupon.percent / 100.0) THEN
-      RAISE EXCEPTION 'coupon_unavailable' USING DETAIL = 'discount mismatch';
+      RAISE EXCEPTION 'coupon mismatch' USING DETAIL = 'discount';
     END IF;
 
     IF v_coupon.free_shipping AND v_fee <> 0 THEN
-      RAISE EXCEPTION 'coupon_unavailable' USING DETAIL = 'free shipping needs delivery_fee 0';
+      RAISE EXCEPTION 'coupon mismatch' USING DETAIL = 'free shipping needs delivery_fee 0';
     END IF;
   ELSIF v_discount <> 0 THEN
     RAISE EXCEPTION 'discount without coupon';
