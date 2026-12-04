@@ -140,3 +140,11 @@ test("message rebuilt from an order row with free shipping says Envío gratis", 
   assert.ok(msg.includes("*Domicilio:* Envío gratis"));
   assert.ok(!msg.includes("por confirmar"));
 });
+
+test("free shipping to a «Consultar» zone still says por confirmar", () => {
+  const row = { ...delivery, delivery_fee: 0, delivery_zone: "Fuera de Cartagena (envío nacional)", coupon_code: "X", discount: 2500, free_shipping: true };
+  const l = lines(row);
+  assert.ok(l.includes("*Domicilio:* por confirmar"));
+  assert.ok(!l.some((x) => x.includes("Envío gratis")));
+  assert.ok(l.includes("Cupón X: −$2.500"));
+});

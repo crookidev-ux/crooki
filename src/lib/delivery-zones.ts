@@ -35,6 +35,8 @@ const OUTSIDE_CITY_ZONE: DeliveryZone = {
 
 const ALL_ZONES: DeliveryZone[] = [...DELIVERY_ZONES, OUTSIDE_CITY_ZONE];
 const BY_ID = new Map(ALL_ZONES.map((z) => [z.id, z]));
+// Orders store the zone name, not its id; names are unique in the sheet.
+const BY_NAME = new Map(ALL_ZONES.map((z) => [z.name, z]));
 
 function normalize(text: string): string {
   return text
@@ -113,11 +115,24 @@ export function zoneAllowed(
 export function deliveryFeeSettled(order: {
   fulfillment: Fulfillment | null;
   delivery_fee: number | string | null;
-  /** A free-shipping coupon: the 0 fee is final, not «Consultar». */
+  delivery_zone?: string | null;
   free_shipping?: boolean | null;
 }): boolean {
   if (order.fulfillment === "pickup" || order.fulfillment === "dine_in") return true;
-  return order.fulfillment === "delivery" && (order.free_shipping === true || Number(order.delivery_fee) > 0);
+  return order.fulfillment === "delivery" && (freeShippingApplies(order) || Number(order.delivery_fee) > 0);
+}
+
+/**
+ * A free-shipping coupon only covers zones with a fixed fee: in a «Consultar»
+ * zone the fee is still agreed over WhatsApp (owner's decision, 2026-12-04).
+ */
+export function freeShippingApplies(order: {
+  fulfillment: Fulfillment | null;
+  delivery_zone?: string | null;
+  free_shipping?: boolean | null;
+}): boolean {
+  if (order.fulfillment !== "delivery" || order.free_shipping !== true || !order.delivery_zone) return false;
+  return BY_NAME.get(order.delivery_zone)?.fee != null;
 }
 
 export function onlinePaymentAllowed(

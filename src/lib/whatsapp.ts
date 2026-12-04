@@ -2,7 +2,7 @@
 // Today the shop learns about orders from this message, so it carries the
 // whole order: products, delivery, fee, total and, once paid, the Bold ref.
 import { AMOUNT_MISMATCH_NOTE, DOUBLE_CHARGE_NOTE, PAID_AFTER_CANCEL_NOTE } from "./payments.confirm.ts";
-import type { Fulfillment } from "@/lib/delivery-zones";
+import { freeShippingApplies, type Fulfillment } from "./delivery-zones.ts";
 import type { PaymentStatus } from "@/lib/types";
 import { scheduledLabelEs } from "./store-hours.ts";
 
@@ -37,7 +37,7 @@ export interface WhatsAppOrder {
   coupon_code?: string | null;
   /** Coupon amount off the products. */
   discount?: number;
-  /** The coupon made delivery free (delivery_fee is then 0). */
+  /** The coupon gives free delivery (only applies in fixed-fee zones). */
   free_shipping?: boolean;
   order_items: WhatsAppOrderItem[];
 }
@@ -105,7 +105,7 @@ export function buildWhatsAppMessage(order: WhatsAppOrder): string {
         ? `Cupón ${order.coupon_code}: −${money(discount)}`
         : `Cupón ${order.coupon_code}`
       : null,
-    isDelivery && order.free_shipping
+    freeShippingApplies(order)
       ? `*Domicilio:* Envío gratis`
       : fee > 0
       ? `*Domicilio:* ${money(fee)}`

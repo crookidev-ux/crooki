@@ -7,6 +7,7 @@ import {
   zoneAllowed,
   onlinePaymentAllowed,
   deliveryFeeSettled,
+  freeShippingApplies,
   parseDeliveryRule,
   strictestRule,
   OUTSIDE_CITY_ZONE_ID,
@@ -127,6 +128,16 @@ test("zoneAllowed: rule none blocks every zone; any keeps far zones", () => {
 });
 
 test("deliveryFeeSettled: a free-shipping coupon makes a 0 fee final", () => {
-  assert.equal(deliveryFeeSettled({ fulfillment: "delivery", delivery_fee: 0, free_shipping: true }), true);
+  assert.equal(deliveryFeeSettled({ fulfillment: "delivery", delivery_fee: 0, delivery_zone: "Bocagrande", free_shipping: true }), true);
   assert.equal(deliveryFeeSettled({ fulfillment: "delivery", delivery_fee: "0.00", free_shipping: false }), false);
+});
+
+test("free shipping settles the fee only in a fixed-fee zone", () => {
+  const order = { fulfillment: "delivery" as const, delivery_fee: 0, free_shipping: true };
+  assert.equal(deliveryFeeSettled({ ...order, delivery_zone: "Bocagrande" }), true);
+  assert.equal(deliveryFeeSettled({ ...order, delivery_zone: "Fuera de Cartagena (envío nacional)" }), false);
+  assert.equal(deliveryFeeSettled({ ...order, delivery_zone: "Tierra Bomba" }), false);
+  assert.equal(freeShippingApplies({ ...order, delivery_zone: "Bocagrande" }), true);
+  assert.equal(freeShippingApplies({ ...order, delivery_zone: "Tierra Bomba" }), false);
+  assert.equal(freeShippingApplies({ ...order, fulfillment: "pickup", delivery_zone: null }), false);
 });

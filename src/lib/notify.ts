@@ -4,6 +4,7 @@
 import "server-only";
 import type { Fulfillment, Order, OrderItem } from "@/lib/types";
 import { scheduledLabelEs } from "./store-hours.ts";
+import { freeShippingApplies } from "./delivery-zones.ts";
 
 const DEFAULT_FROM = "Crooki <noreply@crookibakebar.com>";
 
@@ -78,7 +79,7 @@ export function buildPaidOrderEmail(
         ? `Cupón ${order.coupon_code}: −${money(order.discount ?? 0)}`
         : `Cupón ${order.coupon_code}`
       : null,
-    isDelivery ? `Domicilio: ${order.free_shipping ? "Envío gratis" : money(order.delivery_fee)}` : null,
+    isDelivery ? `Domicilio: ${freeShippingApplies(order) ? "Envío gratis" : money(order.delivery_fee)}` : null,
     `Total pagado: ${money(order.total)}`,
     `Ref. Bold: ${boldPaymentId || "(sin referencia)"}`,
     order.notes ? `\nNotas: ${order.notes}` : null,

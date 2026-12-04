@@ -129,3 +129,9 @@ test("a free-shipping order tells the shop the delivery is free", () => {
   assert.ok(l.includes("Domicilio: Envío gratis"), text);
   assert.ok(buildPaidOrderEmail(order).text.includes(`Domicilio: $${(6000).toLocaleString("es-CO")}`));
 });
+
+test("free shipping to a «Consultar» zone is not announced as free", () => {
+  const { text } = buildPaidOrderEmail({ ...order, delivery_fee: 0, delivery_zone: "Tierra Bomba", coupon_code: "X", discount: 0, free_shipping: true });
+  assert.ok(!text.includes("Envío gratis"), text);
+  assert.ok(text.includes("Domicilio: $0"), text);
+});
