@@ -6,10 +6,14 @@ import { toast } from "sonner";
 import { Loader2, Shuffle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { generateCouponCode, normalizeCouponCode } from "@/lib/coupons";
+import { STORE_TIME_ZONE } from "@/lib/store-hours";
 
 const MAX_NOTE = 200;
 
-type Errors = { code?: string; benefit?: string; uses?: string };
+type Errors = { code?: string; benefit?: string; uses?: string; expires?: string };
+
+/** Today in Cartagena as YYYY-MM-DD (the format of <input type="date">). */
+const todayInShop = () => new Date().toLocaleDateString("en-CA", { timeZone: STORE_TIME_ZONE });
 
 // Creates a coupon with the browser client; RLS (is_admin()) and the table's
 // CHECKs are the real guard, this only gives quick, specific messages.
@@ -36,6 +40,7 @@ export default function CouponForm() {
     if (!Number.isInteger(pct) || pct < 0 || pct > 100) next.benefit = "El porcentaje va de 0 a 100, sin decimales.";
     else if (pct === 0 && !freeShipping) next.benefit = "Pon un porcentaje mayor que 0 o marca «Envío gratis».";
     if (!unlimited && (!Number.isInteger(uses) || uses < 1)) next.uses = "Pon 1 o más usos, o marca «Sin límite».";
+    if (expires && expires < todayInShop()) next.expires = "La fecha de vencimiento ya pasó";
     setErrors(next);
     if (Object.keys(next).length > 0 || !normalized) return;
 
@@ -208,14 +213,23 @@ export default function CouponForm() {
           <input
             id="coupon-expires"
             type="date"
+            min={todayInShop()}
             value={expires}
-            onChange={(e) => setExpires(e.target.value)}
-            aria-describedby="coupon-expires-hint"
+            onChange={(e) => {
+              setExpires(e.target.value);
+              setErrors((p) => ({ ...p, expires: undefined }));
+            }}
+            aria-invalid={errors.expires ? true : undefined}
+            aria-describedby={errors.expires ? "coupon-expires-error" : "coupon-expires-hint"}
             className="adm-input"
           />
-          <p id="coupon-expires-hint" className="adm-help mt-1">
-            Sirve hasta las 11:59 p. m. de ese día.
-          </p>
+          {errors.expires ? (
+            err("coupon-expires-error", errors.expires)
+          ) : (
+            <p id="coupon-expires-hint" className="adm-help mt-1">
+              Sirve hasta las 11:59 p. m. de ese día.
+            </p>
+          )}
         </div>
       </div>
 
