@@ -26,12 +26,13 @@ export function couponBenefitLabel({ percent, freeShipping }: Pick<CouponBenefit
 }
 
 /**
- * Cesar's rule (2026-12-05): the percent never applies to merch or to a product
- * charged at its sale price. A product sold by options ignores its sale price,
- * so its lines (volume prices included) do get the percent.
+ * Cesar's rule (2026-12-05): the percent never applies to merch, to a product
+ * charged at its sale price, or to an option line at its bulk (volume) price.
+ * An option line ignores the product's sale price, so only `bulk` counts there.
  */
-export function couponEligible(line: { isMerch: boolean; onSale: boolean; hasOption: boolean }): boolean {
-  return !line.isMerch && (!line.onSale || line.hasOption);
+export function couponEligible(line: { isMerch: boolean; onSale: boolean; hasOption: boolean; bulk: boolean }): boolean {
+  if (line.isMerch) return false;
+  return line.hasOption ? !line.bulk : !line.onSale;
 }
 
 /**

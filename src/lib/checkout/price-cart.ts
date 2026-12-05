@@ -1,7 +1,7 @@
 // Pure server-side cart pricing. Every price and the delivery fee come from
 // the catalog loaded from the database; the browser only says what it wants.
 // The rules mirror the menu configurators (Combo/Box/HeladoConfigurator).
-import { boxUnitPrice, comboUnitPrice, heladoUnitPrice, lineDisplayName, optionUnitPrice } from "../pricing.ts";
+import { boxUnitPrice, comboUnitPrice, heladoUnitPrice, isBulkPrice, lineDisplayName, optionUnitPrice } from "../pricing.ts";
 import { couponEligible, type CouponBenefit } from "../coupons.ts";
 import {
   allowedFulfillments,
@@ -319,10 +319,12 @@ export function priceCart(input: CheckoutInput, catalog: Catalog, coupon?: Coupo
     const r = priceLine(item, product, catalog, input.locale);
     if (r.ok) {
       lines.push(r.line);
+      const opt = item.optionId ? optionsOf(catalog, product.id)?.find((o) => o.id === item.optionId) : undefined;
       const eligible = couponEligible({
         isMerch: product.isMerch,
         onSale: product.onSale === true,
-        hasOption: Boolean(item.optionId),
+        hasOption: Boolean(opt),
+        bulk: opt ? isBulkPrice(opt, item.quantity) : false,
       });
       if (eligible) eligibleSubtotal += r.line.unit_price * r.line.quantity;
     } else if ("error" in r) return { ok: false, status: 400, error: r.error };

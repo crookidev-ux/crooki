@@ -8,6 +8,7 @@ import { useRouter, Link } from "@/i18n/navigation";
 import { toast } from "sonner";
 import { ShoppingBag, ArrowLeft, Loader2, CreditCard, QrCode, Info, MessageCircle, Clock, Tag } from "lucide-react";
 import { couponEligible, couponPreview, normalizeCouponCode } from "@/lib/coupons";
+import { isBulkPrice } from "@/lib/pricing";
 import {
   allowedFulfillments,
   getZone,
@@ -248,6 +249,7 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
       isMerch: merchSlugs.has(i.product.category),
       onSale: isSaleActive(i.product),
       hasOption: Boolean(i.option),
+      bulk: i.option ? isBulkPrice(i.option, i.quantity) : false,
     });
   const eligibleSubtotal = items
     .filter(isEligible)

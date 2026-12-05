@@ -156,7 +156,7 @@
     "coupon_apply": "Apply",
     "coupon_remove": "Remove",
     "coupon_invalid": "This coupon isn't valid",
-    "coupon_excluded": "The discount doesn't apply to sale items or merch.",
+    "coupon_excluded": "The discount doesn't apply to sale items, volume prices or merch.",
     "coupon_line": "Coupon {code}",
     "free_shipping": "Free delivery"
   },

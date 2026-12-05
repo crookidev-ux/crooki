@@ -950,12 +950,31 @@ test("coupon: only merch but with free shipping still applies the free shipping"
   assert.equal(r.deliveryFee, 0);
 });
 
-test("coupon: an option line gets the percent even if the product has a sale price", () => {
+test("coupon: an option line at its normal price gets the percent, even if the product has a sale price", () => {
   const catalog = optionCatalog();
   catalog.products.set("brownie", { ...catalog.products.get("brownie")!, onSale: true });
-  const r = priceCart(pickupWith([{ productId: "brownie", optionId: "unidad", quantity: 12 }]), catalog, C);
+  const r = priceCart(pickupWith([{ productId: "brownie", optionId: "unidad", quantity: 11 }]), catalog, C);
   assert.ok(r.ok);
-  assert.equal(r.discount, Math.round((8900 * 12 * 25) / 100));
+  assert.equal(r.discount, Math.round((10000 * 11 * 25) / 100));
+});
+
+test("coupon: an option line at its bulk price gets no percent", () => {
+  const r = priceCart(
+    pickupWith([
+      { productId: "brownie", optionId: "unidad", quantity: 12 },
+      { productId: "chocobombas", optionId: "x2", quantity: 1 },
+    ]),
+    optionCatalog(),
+    C,
+  );
+  assert.ok(r.ok);
+  assert.equal(r.discount, Math.round((23000 * 25) / 100)); // only the chocobombas box
+});
+
+test("coupon: only bulk-priced lines and no free shipping -> refused", () => {
+  const r = priceCart(pickupWith([{ productId: "brownie", optionId: "unidad", quantity: 12 }]), optionCatalog(), C);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.equal(r.invalidCoupon, true);
 });
 
 test("coupon: free-shipping-only on pickup gives nothing, so it is refused (409 coupon)", () => {

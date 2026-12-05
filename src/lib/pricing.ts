@@ -81,8 +81,11 @@ export interface OptionPricing {
 }
 
 /** Unit price of an option for a line of `quantity` units. */
+/** The line is charged at the option's bulk (volume) price. */
+export function isBulkPrice(opt: OptionPricing, quantity: number): boolean {
+  return opt.bulk_min_qty != null && opt.bulk_price != null && quantity >= opt.bulk_min_qty;
+}
+
 export function optionUnitPrice(opt: OptionPricing, quantity: number): number {
-  return opt.bulk_min_qty != null && opt.bulk_price != null && quantity >= opt.bulk_min_qty
-    ? opt.bulk_price
-    : opt.price;
+  return isBulkPrice(opt, quantity) ? opt.bulk_price! : opt.price;
 }

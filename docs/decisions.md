@@ -4,12 +4,13 @@
 
 ## 2026-12-05 · El cupón no aplica a ofertas ni a merch
 
-- **Qué:** el porcentaje del cupón ya no se descuenta de productos con precio de oferta activo ni de merch. Las modalidades (incluido el precio por volumen) sí reciben el porcentaje, porque no usan el precio de oferta. El envío gratis no cambia. Si en un pedido el cupón no da nada, se rechaza.
+- **Qué:** el porcentaje del cupón ya no se descuenta de productos con precio de oferta activo, de líneas con precio por volumen (por ejemplo, brownie desde 12) ni de merch. Las modalidades a su precio normal sí reciben el porcentaje. El envío gratis no cambia. Si en un pedido el cupón no da nada, se rechaza.
 - **Archivos:**
   - `supabase/migrations/20261205000000_coupon_exclusions.sql`
   - `src/lib/coupons.ts`
   - `src/lib/checkout/price-cart.ts`
   - `src/lib/checkout/catalog.ts`
+  - `src/lib/pricing.ts`
   - `src/store/cart.ts`
   - `src/components/order/CheckoutClient.tsx`
   - `src/messages/*.json`

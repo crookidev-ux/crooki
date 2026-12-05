@@ -55,9 +55,12 @@ test("couponPreview: the percent comes only off the eligible part", () => {
   });
 });
 
-test("couponEligible: no merch, no sale price, but option lines always count", () => {
-  assert.equal(couponEligible({ isMerch: false, onSale: false, hasOption: false }), true);
-  assert.equal(couponEligible({ isMerch: true, onSale: false, hasOption: false }), false);
-  assert.equal(couponEligible({ isMerch: false, onSale: true, hasOption: false }), false);
-  assert.equal(couponEligible({ isMerch: false, onSale: true, hasOption: true }), true);
+test("couponEligible: no merch, no sale price, no bulk price", () => {
+  const line = { isMerch: false, onSale: false, hasOption: false, bulk: false };
+  assert.equal(couponEligible(line), true);
+  assert.equal(couponEligible({ ...line, isMerch: true }), false);
+  assert.equal(couponEligible({ ...line, onSale: true }), false);
+  // An option line ignores the product's sale price; only its bulk step counts.
+  assert.equal(couponEligible({ ...line, hasOption: true, onSale: true }), true);
+  assert.equal(couponEligible({ ...line, hasOption: true, bulk: true }), false);
 });
