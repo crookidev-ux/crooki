@@ -2,7 +2,7 @@
 // the catalog loaded from the database; the browser only says what it wants.
 // The rules mirror the menu configurators (Combo/Box/HeladoConfigurator).
 import { boxUnitPrice, comboUnitPrice, heladoUnitPrice, lineDisplayName, optionUnitPrice } from "../pricing.ts";
-import type { CouponBenefit } from "../coupons.ts";
+import { couponEligible, type CouponBenefit } from "../coupons.ts";
 import {
   allowedFulfillments,
   getZone,
@@ -20,6 +20,8 @@ export type CatalogProduct = {
   price: number;
   available: boolean;
   isMerch: boolean;
+  /** price is the active sale price (no coupon percent on it). */
+  onSale?: boolean;
   /** Category slug; "combos" / "cajas" / "helados" decide the line kind, like ProductGrid. */
   category: string;
   /** false when the product's category is hidden (visible=false); gates top-level lines only. */
@@ -305,6 +307,7 @@ export function priceCart(input: CheckoutInput, catalog: Catalog, coupon?: Coupo
   // 2. Price each line from the catalog (400 on an invalid configuration,
   //    409 when a chosen cookie/salsa is not available).
   const lines: PricedLine[] = [];
+  let eligibleSubtotal = 0;
   let hasMerch = false;
   let hasFood = false;
   const rules: DeliveryRule[] = [];
@@ -314,8 +317,15 @@ export function priceCart(input: CheckoutInput, catalog: Catalog, coupon?: Coupo
     if (product.isMerch) hasMerch = true;
     else hasFood = true;
     const r = priceLine(item, product, catalog, input.locale);
-    if (r.ok) lines.push(r.line);
-    else if ("error" in r) return { ok: false, status: 400, error: r.error };
+    if (r.ok) {
+      lines.push(r.line);
+      const eligible = couponEligible({
+        isMerch: product.isMerch,
+        onSale: product.onSale === true,
+        hasOption: Boolean(item.optionId),
+      });
+      if (eligible) eligibleSubtotal += r.line.unit_price * r.line.quantity;
+    } else if ("error" in r) return { ok: false, status: 400, error: r.error };
     else r.unavailable.forEach(addUnavailable);
   }
   if (unavailable.length > 0) {
@@ -353,15 +363,18 @@ export function priceCart(input: CheckoutInput, catalog: Catalog, coupon?: Coupo
     return { ok: false, status: 400, error: "Online payment is not available for this zone" };
   }
 
-  // A free-shipping-only coupon gives nothing on pickup/dine-in or in a zone
-  // without a fixed fee: refuse it rather than spend a use on nothing.
-  if (coupon && coupon.percent === 0 && zone?.fee == null) {
+  const subtotal = lines.reduce((s, l) => s + l.unit_price * l.quantity, 0);
+  // Percent only off the eligible lines (no merch, no sale price); the
+  // database only checks it never exceeds round(all lines * % / 100).
+  const discount = coupon ? money((eligibleSubtotal * coupon.percent) / 100) : 0;
+  const freeShipping = Boolean(coupon?.freeShipping) && zone?.fee != null;
+
+  // A coupon that gives nothing here (only merch/sale items, or free shipping
+  // on pickup or in a zone without a fixed fee): refuse it rather than spend a use.
+  if (coupon && discount === 0 && !freeShipping) {
     return { ok: false, status: 409, error: "Invalid coupon", invalidCoupon: true };
   }
 
-  const subtotal = lines.reduce((s, l) => s + l.unit_price * l.quantity, 0);
-  // Same arithmetic create_order_v2 re-checks: discount = round(lines * % / 100).
-  const discount = coupon ? money((subtotal * coupon.percent) / 100) : 0;
   const deliveryFee = coupon?.freeShipping ? 0 : money(zone?.fee ?? 0);
   const result: PriceCartResult = {
     ok: true,

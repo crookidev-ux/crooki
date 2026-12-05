@@ -58,7 +58,7 @@ function boxSelectionKey(s: BoxSelection): string {
   return `${cookies}|${s.giftCard}`;
 }
 
-function lineUnitPrice(item: CartItem): number {
+export function lineUnitPrice(item: CartItem): number {
   if (item.option) return optionUnitPrice(item.option, item.quantity);
   return item.unitPrice ?? effectivePrice(item.product);
 }

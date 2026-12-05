@@ -2,9 +2,26 @@
 
 > El vault (`vault/Decisions.md`) que pide `AGENTS.md` no está en este PC. Mientras tanto, las decisiones se anotan aquí.
 
+## 2026-12-05 · El cupón no aplica a ofertas ni a merch
+
+- **Qué:** el porcentaje del cupón ya no se descuenta de productos con precio de oferta activo ni de merch. Las modalidades (incluido el precio por volumen) sí reciben el porcentaje, porque no usan el precio de oferta. El envío gratis no cambia. Si en un pedido el cupón no da nada, se rechaza.
+- **Archivos:**
+  - `supabase/migrations/20261205000000_coupon_exclusions.sql`
+  - `src/lib/coupons.ts`
+  - `src/lib/checkout/price-cart.ts`
+  - `src/lib/checkout/catalog.ts`
+  - `src/store/cart.ts`
+  - `src/components/order/CheckoutClient.tsx`
+  - `src/messages/*.json`
+  - tests
+- **Por qué:** lo decidió Cesar. Reemplaza la regla del 2026-12-04 de que el cupón aplicaba a toda la tienda.
+- **Base de datos:** `create_order_v2` ya no exige el descuento exacto. Ahora solo exige que no supere el porcentaje de todas las líneas. El cálculo exacto lo hace el servidor (`price-cart.ts`), y la función solo la puede llamar el service role.
+- **Orden de publicación:** primero la migración y después el código.
+- **Autor:** Claude, con Cesar.
+
 ## 2026-12-04 · Cupones de descuento
 
-- **Qué:** el admin crea cupones privados (porcentaje sobre toda la tienda, envío gratis o ambos), con usos máximos y vencimiento opcional. El cliente escribe el código en el pago y el servidor aplica el descuento.
+- **Qué:** el admin crea cupones privados (porcentaje, envío gratis o ambos; desde el 2026-12-05 el porcentaje excluye ofertas y merch), con usos máximos y vencimiento opcional. El cliente escribe el código en el pago y el servidor aplica el descuento.
 - **Archivos:**
   - `supabase/migrations/20261204000000_coupons.sql`
   - `src/lib/coupons.ts`

@@ -26,16 +26,26 @@ export function couponBenefitLabel({ percent, freeShipping }: Pick<CouponBenefit
 }
 
 /**
+ * Cesar's rule (2026-12-05): the percent never applies to merch or to a product
+ * charged at its sale price. A product sold by options ignores its sale price,
+ * so its lines (volume prices included) do get the percent.
+ */
+export function couponEligible(line: { isMerch: boolean; onSale: boolean; hasOption: boolean }): boolean {
+  return !line.isMerch && (!line.onSale || line.hasOption);
+}
+
+/**
  * Checkout preview of a coupon (priceCart on the server decides). The percent
- * comes off the lines; free shipping only where the zone has a fixed fee,
- * like freeShippingApplies: a «Consultar» fee stays to be agreed.
+ * comes off the eligible lines only; free shipping only where the zone has a
+ * fixed fee, like freeShippingApplies: a «Consultar» fee stays to be agreed.
  */
 export function couponPreview(
   subtotal: number,
+  eligibleSubtotal: number,
   zoneFee: number | null | undefined,
   coupon: Pick<CouponBenefit, "percent" | "freeShipping"> | null,
 ) {
-  const discount = coupon ? Math.round((subtotal * coupon.percent) / 100) : 0;
+  const discount = coupon ? Math.round((eligibleSubtotal * coupon.percent) / 100) : 0;
   const freeShipping = Boolean(coupon?.freeShipping) && zoneFee != null;
   const deliveryFee = freeShipping ? 0 : (zoneFee ?? 0);
   return { discount, freeShipping, deliveryFee, total: subtotal - discount + deliveryFee };

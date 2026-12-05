@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { effectivePrice } from "@/lib/promo";
+import { effectivePrice, isSaleActive } from "@/lib/promo";
 import { useTranslations } from "next-intl";
-import { useCartStore } from "@/store/cart";
+import { lineUnitPrice, useCartStore } from "@/store/cart";
 import { useRouter, Link } from "@/i18n/navigation";
 import { toast } from "sonner";
 import { ShoppingBag, ArrowLeft, Loader2, CreditCard, QrCode, Info, MessageCircle, Clock, Tag } from "lucide-react";
-import { couponPreview, normalizeCouponCode } from "@/lib/coupons";
+import { couponEligible, couponPreview, normalizeCouponCode } from "@/lib/coupons";
 import {
   allowedFulfillments,
   getZone,
@@ -243,8 +243,23 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
   const isOutsideCity = zoneId === OUTSIDE_CITY_ZONE_ID;
 
   const subtotal = total();
+  const isEligible = (i: (typeof items)[number]) =>
+    couponEligible({
+      isMerch: merchSlugs.has(i.product.category),
+      onSale: isSaleActive(i.product),
+      hasOption: Boolean(i.option),
+    });
+  const eligibleSubtotal = items
+    .filter(isEligible)
+    .reduce((s, i) => s + lineUnitPrice(i) * i.quantity, 0);
+  const hasExcluded = items.some((i) => !isEligible(i));
   // Preview only: the server prices the coupon again when the order is placed.
-  const { discount, freeShipping, deliveryFee, total: totalPreview } = couponPreview(subtotal, zone?.fee, coupon);
+  const { discount, freeShipping, deliveryFee, total: totalPreview } = couponPreview(
+    subtotal,
+    eligibleSubtotal,
+    zone?.fee,
+    coupon,
+  );
 
   const buildBody = (paymentMethod: "bold" | "qr"): CheckoutInput => {
     const body: CheckoutInput = {
@@ -954,6 +969,9 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
                       </form>
                     )}
                   </>
+                )}
+                {coupon && coupon.percent > 0 && hasExcluded && (
+                  <p className="text-xs text-gray-500 mt-1">{t("coupon_excluded")}</p>
                 )}
               </div>
 

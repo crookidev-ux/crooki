@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceClient } from "@/lib/supabase/service";
 import { parseDeliveryRule, type DeliveryRule } from "@/lib/delivery-zones";
-import { effectivePrice } from "@/lib/promo";
+import { effectivePrice, isSaleActive } from "@/lib/promo";
 import { isMissingTable } from "@/lib/missing-table";
 import type { Catalog, CatalogOption, CatalogProduct } from "./price-cart";
 
@@ -171,6 +171,7 @@ export async function loadCatalog(
       price: price ?? 0,
       available: r.available === true && moneyOk,
       isMerch: merchSlugs.has(r.category),
+      onSale: isSaleActive(r),
       category: r.category,
       categoryVisible: visibleSlugs.has(r.category),
       deliveryRule: deliveryRules.get(r.category) ?? "none",

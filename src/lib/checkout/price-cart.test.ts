@@ -912,12 +912,50 @@ test("coupon: free shipping does not unlock a restricted zone", () => {
   if (!r.ok) assert.equal(r.deliveryRestricted, true);
 });
 
-test("coupon: a sale price (already in the catalog) also gets the percent", () => {
+test("coupon: a product at its sale price gets no percent", () => {
   const catalog = makeCatalog();
-  catalog.products.set("oferta", product({ id: "oferta", price: 4000 }));
-  const r = priceCart(input({ ...pickup, items: [{ productId: "oferta", quantity: 1 }] }), catalog, C);
+  catalog.products.set("oferta", product({ id: "oferta", price: 4000, onSale: true }));
+  const r = priceCart(
+    input({ ...pickup, items: [{ productId: "oferta", quantity: 1 }, { productId: "galleta", quantity: 2 }] }),
+    catalog,
+    C,
+  );
   assert.ok(r.ok);
-  assert.equal(r.discount, 1000);
+  assert.equal(r.subtotal, 14000);
+  assert.equal(r.discount, 2500); // only the 10.000 of galletas
+  assert.equal(r.total, 11500);
+});
+
+test("coupon: merch gets no percent", () => {
+  const r = priceCart(
+    input({ items: [{ productId: "camiseta", quantity: 1 }, { productId: "galleta", quantity: 2 }] }),
+    makeCatalog(),
+    C,
+  );
+  assert.ok(r.ok);
+  assert.equal(r.discount, 2500);
+  assert.equal(r.total, 60000 - 2500 + r.deliveryFee);
+});
+
+test("coupon: only merch or sale items and no free shipping gives nothing -> refused", () => {
+  const r = priceCart(input({ items: [{ productId: "camiseta", quantity: 1 }] }), makeCatalog(), C);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.equal(r.invalidCoupon, true);
+});
+
+test("coupon: only merch but with free shipping still applies the free shipping", () => {
+  const r = priceCart(input({ items: [{ productId: "camiseta", quantity: 1 }] }), makeCatalog(), { ...C, freeShipping: true });
+  assert.ok(r.ok);
+  assert.equal(r.discount, 0);
+  assert.equal(r.deliveryFee, 0);
+});
+
+test("coupon: an option line gets the percent even if the product has a sale price", () => {
+  const catalog = optionCatalog();
+  catalog.products.set("brownie", { ...catalog.products.get("brownie")!, onSale: true });
+  const r = priceCart(pickupWith([{ productId: "brownie", optionId: "unidad", quantity: 12 }]), catalog, C);
+  assert.ok(r.ok);
+  assert.equal(r.discount, Math.round((8900 * 12 * 25) / 100));
 });
 
 test("coupon: free-shipping-only on pickup gives nothing, so it is refused (409 coupon)", () => {
