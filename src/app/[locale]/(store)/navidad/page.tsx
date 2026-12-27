@@ -10,6 +10,9 @@ import SeasonDecor from "@/components/seasons/SeasonDecor";
 import SeasonIcon from "@/components/seasons/SeasonIcon";
 import NavidadCard from "@/components/navidad/NavidadCard";
 
+// Cached copy; see the home page for why failed reads throw.
+export const revalidate = 300;
+
 export async function generateMetadata({
   params,
 }: {

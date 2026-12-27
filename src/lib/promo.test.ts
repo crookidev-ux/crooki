@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   bogotaLocalToIso,
+  dropEndedSale,
   effectivePrice,
   isoToBogotaLocal,
   isSaleActive,
@@ -62,4 +63,15 @@ test("Bogotá wall clock round-trips through ISO", () => {
   assert.equal(bogotaLocalToIso(""), null);
   assert.equal(bogotaLocalToIso("nope"), null);
   assert.equal(isoToBogotaLocal(null), "");
+});
+
+test("dropEndedSale: cached pages never carry a sale that already ended", () => {
+  const now = new Date("2026-12-27T12:00:00Z");
+  const sale = { price: 10000, sale_price: 8000, promo_tag: "oferta" };
+  const ended = dropEndedSale({ ...sale, sale_ends_at: "2026-12-27T11:59:00Z" }, now);
+  assert.equal(effectivePrice(ended, new Date(0)), 10000);
+  assert.equal(visibleTag(ended, new Date(0)), null);
+  // Still running: kept, and the epoch clock used while hydrating shows it too.
+  const live = dropEndedSale({ ...sale, sale_ends_at: "2026-12-27T12:01:00Z" }, now);
+  assert.equal(effectivePrice(live, new Date(0)), 8000);
 });

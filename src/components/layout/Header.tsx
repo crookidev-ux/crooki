@@ -50,7 +50,7 @@ export default function Header({ locale, showNavidad = false }: { locale: string
         {/* Logo */}
         <Link href="/" className="flex items-center">
           <Image
-            src="/crooki-wordmark-red.png"
+            src="/crooki-wordmark-red.webp"
             alt="Crooki Bake Bar"
             width={913}
             height={224}

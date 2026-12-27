@@ -5,6 +5,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Check, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { publishToStore } from "./publish";
 import { CATEGORY_KINDS, KIND_LABEL_ES, type CategoryKind, type CategoryRow } from "@/lib/types";
 import { NEARBY_MAX_KM, type DeliveryRule } from "@/lib/delivery-zones";
 import { slugify } from "@/lib/slug";
@@ -60,6 +61,7 @@ export default function CategoryFormClient({ mode, category, productCount = 0 }:
       toast.error(error ? `Error: ${error.message}` : "No se guardó: revisa tu sesión.");
     } else {
       toast.success(mode === "create" ? "Categoría creada" : "Categoría actualizada");
+      await publishToStore();
       router.push(`/admin/categorias`);
     }
     setLoading(false);
@@ -74,6 +76,7 @@ export default function CategoryFormClient({ mode, category, productCount = 0 }:
       toast.error(error ? `Error: ${error.message}` : "No se eliminó: revisa tu sesión.");
     } else {
       toast.success("Categoría eliminada");
+      await publishToStore();
       router.push(`/admin/categorias`);
     }
     setLoading(false);

@@ -4,7 +4,6 @@ import { ArrowRight, ImageOff } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import PromoRibbon from "@/components/ui/PromoRibbon";
 import PriceTag from "@/components/ui/PriceTag";
-import { visibleTag } from "@/lib/promo";
 import type { Product } from "@/lib/types";
 
 const cop = (n: number) => `$${n.toLocaleString("es-CO")}`;
@@ -16,7 +15,6 @@ export default function NavidadCard({ product, locale }: { product: Product; loc
   const name = locale === "en" ? product.name_en || product.name_es : product.name_es;
   const description = locale === "en" ? product.description_en || product.description_es : product.description_es;
   const cover = product.product_images?.[0]?.url;
-  const tag = visibleTag(product);
   // Options set the price (no sale on them): «Desde» the cheapest, or the only one.
   const optionPrices = (product.product_options ?? []).map((o) => o.price);
 
@@ -37,7 +35,7 @@ export default function NavidadCard({ product, locale }: { product: Product; loc
         ) : (
           <ImageOff aria-hidden="true" className="absolute inset-0 m-auto h-10 w-10 text-[#8b0031]/30" />
         )}
-        {tag && <PromoRibbon tag={tag} />}
+        <PromoRibbon product={product} />
         {optionPrices.length > 0 ? (
           <span className="absolute right-4 top-4 rounded-full px-3 py-1.5 text-sm font-black shadow-lg" style={{ backgroundColor: "#8b0031", color: "#ffffff" }}>
             {optionPrices.length > 1

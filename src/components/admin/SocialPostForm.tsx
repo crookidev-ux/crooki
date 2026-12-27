@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { toast } from "sonner";
+import { publishToStore } from "./publish";
 import { Loader2, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { InstagramIcon, TikTokIcon } from "@/components/layout/SocialIcons";
@@ -145,6 +146,7 @@ export default function SocialPostForm() {
       if (error) throw new Error(error.message);
       toast.success("Publicado en la página de inicio");
       reset();
+      await publishToStore();
       router.refresh();
     } catch (err) {
       // Nothing half-saved: drop whatever files made it up.

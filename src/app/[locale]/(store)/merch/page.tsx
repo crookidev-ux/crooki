@@ -5,34 +5,34 @@ import { getTranslations } from "next-intl/server";
 import { mockMerch } from "@/lib/mock-products";
 import MerchGrid from "@/components/menu/MerchGrid";
 import type { Product } from "@/lib/types";
+import { dropEndedSale } from "@/lib/promo";
+import { createPublicClient } from "@/lib/supabase/public";
 import Crumbs from "@/components/layout/Crumbs";
+
+// Cached copy; see the home page for why failed reads throw.
+export const revalidate = 300;
 
 async function loadMerch(): Promise<Product[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL.includes("your_")) {
     return mockMerch;
   }
-  try {
-    const { createClient } = await import("@/lib/supabase/server");
-    const supabase = await createClient();
-    const { data: merchCats } = await supabase
-      .from("categories")
-      .select("slug, visible")
-      .eq("kind", "merch");
-    const slugs = ((merchCats as { slug: string; visible?: boolean }[] | null) ?? [])
-      .filter((c) => c.visible !== false)
-      .map((c) => c.slug);
-    if (slugs.length === 0) return mockMerch;
-    const { data: products } = await supabase
-      .from("products")
-      .select("*, product_images(*)")
-      .in("category", slugs)
-      .order("display_order");
-    return ((products as Product[] | null) ?? []).length > 0
-      ? (products as Product[])
-      : mockMerch;
-  } catch {
-    return mockMerch;
-  }
+  const supabase = createPublicClient();
+  const { data: merchCats, error: catsError } = await supabase
+    .from("categories")
+    .select("slug, visible")
+    .eq("kind", "merch");
+  if (catsError) throw catsError;
+  const slugs = ((merchCats as { slug: string; visible?: boolean }[] | null) ?? [])
+    .filter((c) => c.visible !== false)
+    .map((c) => c.slug);
+  if (slugs.length === 0) return mockMerch;
+  const { data: products, error } = await supabase
+    .from("products")
+    .select("*, product_images(*)")
+    .in("category", slugs)
+    .order("display_order");
+  if (error) throw error;
+  return products.length > 0 ? (products as Product[]).map((p) => dropEndedSale(p)) : mockMerch;
 }
 
 export async function generateMetadata({
@@ -86,7 +86,7 @@ export default async function MerchPage({
               {t.rich("story_title", {
                 logo: () => (
                   <Image
-                    src="/crooki-wordmark-red.png"
+                    src="/crooki-wordmark-red.webp"
                     alt="Crooki"
                     width={913}
                     height={224}

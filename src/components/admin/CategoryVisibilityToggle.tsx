@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
+import { publishToStore } from "./publish";
 import { Switch } from "./controls";
 
 interface Props {
@@ -36,6 +37,7 @@ export default function CategoryVisibilityToggle({ slug, label, initialVisible }
       toast.error(error ? `Error: ${error.message}` : "No se guardó: revisa tu sesión.");
     } else {
       toast.success(next ? "Categoría visible en la web" : "Categoría oculta de la web");
+      await publishToStore();
       router.refresh();
     }
     setSaving(false);

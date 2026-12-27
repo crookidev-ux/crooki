@@ -5,6 +5,8 @@ import { parseDeliveryRule, type DeliveryRule } from "@/lib/delivery-zones";
 
 // Checkout and order pages are private: keep them out of search results.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
+// Live data (payments, delivery rules, order status): never cached.
+export const dynamic = "force-dynamic";
 
 type CheckoutCategories = {
   merchSlugs: string[];

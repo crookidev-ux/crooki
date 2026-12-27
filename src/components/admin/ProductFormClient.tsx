@@ -7,6 +7,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { Check, ChevronLeft, ChevronRight, Cookie, ExternalLink, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { publishToStore } from "./publish";
 import {
   CATEGORY_KINDS,
   KIND_LABEL_ES,
@@ -63,15 +64,15 @@ const newOptionDraft = (): OptionDraft => ({
 });
 
 // Accepted picks (PNG too); compressImage turns them into webp/jpeg, the only
-// types the `product-images` bucket stores, at most 1 MB
-// (supabase/migrations/20261124020000_product_images_1mb.sql).
+// types the `product-images` bucket stores. The bucket allows 1 MB
+// (supabase/migrations/20261124020000_product_images_1mb.sql); the form is stricter.
 // The extension comes from the real MIME type, never from the file name.
 const IMAGE_EXT_BY_TYPE: Record<string, string> = {
   "image/webp": "webp",
   "image/jpeg": "jpg",
   "image/png": "png",
 };
-const MAX_IMAGE_BYTES = 1024 * 1024;
+const MAX_IMAGE_BYTES = 200 * 1024;
 const BUCKET_URL_MARK = "/storage/v1/object/public/product-images/";
 
 /** Storage path of a stored photo URL, or null if it isn't in our bucket. */
@@ -100,7 +101,10 @@ async function compressImage(file: File): Promise<File | null> {
     let blob = await encode("image/webp", 0.75);
     // Safari silently returns PNG for webp: fall back to JPEG, which needs a
     // lower quality to stay light (0.8 gave 300-900 KB phone photos).
-    if (!blob || blob.type !== "image/webp") blob = await encode("image/jpeg", 0.7);
+    const type = blob?.type === "image/webp" ? "image/webp" : "image/jpeg";
+    if (type === "image/jpeg") blob = await encode(type, 0.7);
+    // Detailed photos: give up some quality rather than make the shop slow.
+    for (let q = 0.6; blob && blob.size > MAX_IMAGE_BYTES && q > 0.25; q -= 0.1) blob = await encode(type, q);
     if (!blob) return null;
     const ext = IMAGE_EXT_BY_TYPE[blob.type];
     return new File([blob], file.name.replace(/\.[^.]+$/, "") + "." + ext, { type: blob.type });
@@ -359,8 +363,7 @@ export default function ProductFormClient({
         continue;
       }
       if (small.size > MAX_IMAGE_BYTES) {
-        const mb = (small.size / (1024 * 1024)).toFixed(1);
-        toast.error(`«${f.name}» pesa ${mb} MB. El máximo es 1 MB.`);
+        toast.error(`«${f.name}» sigue pesando ${Math.round(small.size / 1024)} KB después de comprimirla. El máximo es 200 KB: prueba con otra foto.`);
         continue;
       }
       files.push(small);
@@ -439,7 +442,7 @@ export default function ProductFormClient({
       const ext = IMAGE_EXT_BY_TYPE[file.type];
       if (!ext || file.size > MAX_IMAGE_BYTES) {
         failures++;
-        toast.error(`«${file.name}» no se subió: solo WEBP o JPG de hasta 1 MB.`);
+        toast.error(`«${file.name}» no se subió: solo WEBP o JPG de hasta 200 KB.`);
         next.push(photo);
         continue;
       }
@@ -655,6 +658,7 @@ export default function ProductFormClient({
         if (error) throw error;
       }
 
+      await publishToStore();
       if (photoFailures === 0 && !configError) {
         toast.success(mode === "create" ? "Producto creado" : "Cambios guardados");
         router.push(listHref);
@@ -705,6 +709,7 @@ export default function ProductFormClient({
         if (fileError) console.error("product-images remove", fileError);
       }
       toast.success("Producto eliminado");
+      await publishToStore();
       router.push(listHref);
     }
     setLoading(false);

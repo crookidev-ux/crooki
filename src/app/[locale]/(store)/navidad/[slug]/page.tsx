@@ -8,7 +8,6 @@ import { isValidSlug } from "@/lib/slug";
 import { loadNavidadProduct, loadNavidadProducts } from "@/lib/navidad";
 import { navidadJsonLd } from "@/lib/navidad-seo";
 import { parseDeliveryRule } from "@/lib/delivery-zones";
-import { visibleTag } from "@/lib/promo";
 import type { Product } from "@/lib/types";
 import PromoRibbon from "@/components/ui/PromoRibbon";
 import PriceTag from "@/components/ui/PriceTag";
@@ -17,6 +16,14 @@ import SeasonDecor from "@/components/seasons/SeasonDecor";
 import ProductGallery from "@/components/navidad/ProductGallery";
 import AddToOrder from "@/components/navidad/AddToOrder";
 import NavidadCard from "@/components/navidad/NavidadCard";
+
+// Cached copy; see the home page for why failed reads throw. Products created
+// after the build are generated on their first visit.
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+  return (await loadNavidadProducts()).map((p) => ({ slug: p.slug! }));
+}
 
 type Params = Promise<{ locale: string; slug: string }>;
 
@@ -77,7 +84,6 @@ export default async function NavidadProductPage({ params }: { params: Params })
   const t = await getTranslations({ locale, namespace: "navidad" });
   const tNav = await getTranslations({ locale, namespace: "nav" });
   const { name, description } = texts(product, locale);
-  const tag = visibleTag(product);
   const others = (await loadNavidadProducts()).filter((p) => p.id !== product.id).slice(0, 3);
 
   const jsonLd = navidadJsonLd(product, {
@@ -115,7 +121,7 @@ export default async function NavidadProductPage({ params }: { params: Params })
 
         <div className="grid items-start gap-8 md:grid-cols-2 md:gap-12 lg:gap-16">
           <div className="md:sticky md:top-24">
-            <ProductGallery images={product.product_images} name={name} overlay={tag ? <PromoRibbon tag={tag} /> : null} />
+            <ProductGallery images={product.product_images} name={name} overlay={<PromoRibbon product={product} />} />
           </div>
 
           <div className="rounded-3xl border border-[#f3c78b]/70 bg-white p-6 shadow-sm md:p-8">

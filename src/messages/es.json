@@ -9,6 +9,10 @@
     "my_order": "Mi pedido",
     "navidad": "Navidad"
   },
+  "not_found": {
+    "title": "Esta página no existe",
+    "text": "El enlace está mal escrito o la página ya no está. Las galletas siguen en el menú."
+  },
   "hero": {
     "badge": "Artesanal · Hecho con amor",
     "title": "Galletas recién horneadas.",

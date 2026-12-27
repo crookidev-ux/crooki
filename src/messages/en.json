@@ -9,6 +9,10 @@
     "my_order": "My order",
     "navidad": "Christmas"
   },
+  "not_found": {
+    "title": "This page doesn't exist",
+    "text": "The link has a typo, or the page is gone. The cookies are still on the menu."
+  },
   "hero": {
     "badge": "Artisan · Made with love",
     "title": "Freshly Baked Cookies.",

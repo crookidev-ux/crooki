@@ -2,6 +2,18 @@
 
 > El vault (`vault/Decisions.md`) que pide `AGENTS.md` no está en este PC. Mientras tanto, las decisiones se anotan aquí.
 
+## 2026-12-27 · Páginas de la tienda en caché
+
+- **Decisión:** inicio, menú, merch, Navidad y legal se sirven desde una copia guardada (ISR, 5 minutos). El admin la renueva al guardar (`publishToStore()`).
+- **Por qué:** cada página se armaba en cada visita y la primera llegó a tardar 7,1 s. Cesar pidió una solución definitiva.
+- **Reglas:**
+  - Las páginas públicas leen con `src/lib/supabase/public.ts`, nunca con `server.ts` (usa cookies y anula la caché).
+  - Se renueva con `revalidateTag("store", "max")`, no con `revalidatePath`: si Supabase falla, se conserva la última copia buena.
+  - Todo guardado nuevo del admin que vean los clientes llama a `publishToStore()`.
+  - Las imágenes de `public/` se guardan 7 días en el navegador: para cambiar una, dale otro nombre.
+- **Controles:** `scripts/check-build.mjs` bloquea la publicación; `scripts/check-live.mjs` corre a diario en GitHub Actions.
+- **Autor:** Claude, con Cesar.
+
 ## 2026-12-05 · El cupón no aplica a ofertas ni a merch
 
 - **Qué:** el porcentaje del cupón ya no se descuenta de productos con precio de oferta activo, de líneas con precio por volumen (por ejemplo, brownie desde 12) ni de merch. Las modalidades a su precio normal sí reciben el porcentaje. El envío gratis no cambia. Si en un pedido el cupón no da nada, se rechaza.

@@ -40,6 +40,15 @@ export function isSaleActive(p: PromoFields, now: Date = new Date()): boolean {
   return true;
 }
 
+/**
+ * Pages are cached, so their HTML must not depend on the clock of whoever reads
+ * it: a sale that already ended is removed when the page is generated, and one
+ * that ends later is switched off in the browser (useNow).
+ */
+export function dropEndedSale<T extends PromoFields>(p: T, now: Date = new Date()): T {
+  return isSaleActive(p, now) ? p : { ...p, sale_price: null, sale_ends_at: null };
+}
+
 /** Integer pesos the customer pays for the base product right now. */
 export function effectivePrice(p: PromoFields, now: Date = new Date()): number {
   return Math.round(Number(isSaleActive(p, now) ? p.sale_price : p.price));

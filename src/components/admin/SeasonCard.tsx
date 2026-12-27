@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
+import { publishToStore } from "./publish";
 import SeasonIcon from "@/components/seasons/SeasonIcon";
 import { SEASON_NAMES_ES, seasonSaved, type SeasonId } from "@/lib/seasons";
 import { Switch } from "./controls";
@@ -36,6 +37,7 @@ export default function SeasonCard({ season, active, disabled = false }: Props) 
       toast.error(error ? `Error: ${error.message}` : "No se guardó: revisa tu sesión o el ajuste de temporadas.");
     } else {
       toast.success(active ? `${name} apagada` : `${name} activa en la página de inicio`);
+      await publishToStore();
       router.refresh();
     }
     setSaving(false);

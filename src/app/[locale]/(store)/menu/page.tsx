@@ -4,39 +4,41 @@ import { getTranslations } from "next-intl/server";
 import ProductGrid from "@/components/menu/ProductGrid";
 import type { CategoryRow, Product } from "@/lib/types";
 import { mockProducts } from "@/lib/mock-products";
+import { dropEndedSale } from "@/lib/promo";
+import { createPublicClient } from "@/lib/supabase/public";
 import Crumbs from "@/components/layout/Crumbs";
+
+// Cached copy; see the home page for why failed reads throw.
+export const revalidate = 300;
 
 async function loadCatalog(): Promise<{ categories: CategoryRow[]; products: Product[] }> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL.includes("your_")) {
     return { categories: [], products: mockProducts };
   }
-  try {
-    const { createClient } = await import("@/lib/supabase/server");
-    const supabase = await createClient();
-    const [{ data: categories }, { data: products }] = await Promise.all([
-      supabase
-        .from("categories")
-        .select("*")
-        .eq("kind", "menu")
-        .order("display_order"),
-      supabase
-        .from("products")
-        .select(
-          "*, product_images(*), combo_cookies!combo_cookies_combo_id_fkey(*), combo_salsas!combo_salsas_combo_id_fkey(*), box_cookies!box_cookies_box_id_fkey(*)",
-        )
-        .order("display_order"),
-    ]);
-    return {
-      // Admin-hidden categories are excluded from the public menu; their
-      // products drop out with them (the grid only renders listed categories).
-      categories: ((categories as CategoryRow[]) ?? []).filter(
-        (c) => c.visible !== false,
-      ),
-      products: (products as Product[]) ?? mockProducts,
-    };
-  } catch {
-    return { categories: [], products: mockProducts };
-  }
+  const supabase = createPublicClient();
+  const [{ data: categories, error: catsError }, { data: products, error }] = await Promise.all([
+    supabase
+      .from("categories")
+      .select("*")
+      .eq("kind", "menu")
+      .order("display_order"),
+    supabase
+      .from("products")
+      .select(
+        "*, product_images(*), combo_cookies!combo_cookies_combo_id_fkey(*), combo_salsas!combo_salsas_combo_id_fkey(*), box_cookies!box_cookies_box_id_fkey(*)",
+      )
+      .order("display_order"),
+  ]);
+  if (catsError) throw catsError;
+  if (error) throw error;
+  return {
+    // Admin-hidden categories are excluded from the public menu; their
+    // products drop out with them (the grid only renders listed categories).
+    categories: ((categories as CategoryRow[]) ?? []).filter(
+      (c) => c.visible !== false,
+    ),
+    products: (products as Product[]).map((p) => dropEndedSale(p)),
+  };
 }
 
 export async function generateMetadata({

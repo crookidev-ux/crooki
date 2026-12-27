@@ -1,6 +1,9 @@
+"use client";
+
 import { useTranslations } from "next-intl";
 import { BadgePercent, Gem, Sparkles, Star, TreePine, Zap, type LucideIcon } from "lucide-react";
-import type { PromoTag } from "@/lib/promo";
+import { visibleTag, type PromoFields, type PromoTag } from "@/lib/promo";
+import { useNow } from "@/lib/use-now";
 
 // Fixed look per tag; every text/band pair passes WCAG AA (≥ 4.5:1).
 const STYLES: Record<PromoTag, { icon: LucideIcon; band: string; text: string; edge: string }> = {
@@ -17,8 +20,10 @@ const STYLES: Record<PromoTag, { icon: LucideIcon; band: string; text: string; e
  * `relative`). Shared by the menu, merch and home cards, and the Christmas
  * pages next.
  */
-export default function PromoRibbon({ tag, className = "" }: { tag: PromoTag; className?: string }) {
+export default function PromoRibbon({ product, className = "" }: { product: PromoFields; className?: string }) {
   const t = useTranslations("promo");
+  const tag = visibleTag(product, useNow());
+  if (!tag) return null;
   const s = STYLES[tag];
   const Icon = s.icon;
   const isBlackFriday = tag === "black_friday";

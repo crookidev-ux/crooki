@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { toast } from "sonner";
+import { publishToStore } from "./publish";
 import { Loader2, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { SOCIAL_BUCKET } from "@/lib/social";
@@ -37,6 +38,7 @@ export default function SocialPostDelete({ id, videoPath, posterPath }: Props) {
     const files = await supabase.storage.from(SOCIAL_BUCKET).remove([videoPath, posterPath]);
     if (files.error) console.error("[admin/redes] could not delete files", files.error);
     toast.success("Quitado de la página de inicio");
+    await publishToStore();
     router.refresh();
   };
 

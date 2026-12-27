@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { toast } from "sonner";
+import { publishToStore } from "./publish";
 import { createClient } from "@/lib/supabase/client";
 import { Switch } from "./controls";
 
@@ -36,6 +37,7 @@ export default function ProductAvailableToggle({
       toast.error(error ? `No se guardó: ${error.message}` : "No se guardó: revisa tu sesión.");
     } else {
       toast.success(next ? `«${name}» está disponible` : `«${name}» quedó agotado`);
+      await publishToStore();
       router.refresh();
     }
     setSaving(false);

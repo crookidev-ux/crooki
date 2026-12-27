@@ -29,6 +29,8 @@ import AutoRefresh from "@/components/order/AutoRefresh";
 
 // Checkout and order pages are private: keep them out of search results.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
+// Live data (payments, delivery rules, order status): never cached.
+export const dynamic = "force-dynamic";
 // Payment state must always come fresh from the database: awaiting
 // `searchParams` makes this page render per request (never cached).
 

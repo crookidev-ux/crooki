@@ -1,5 +1,8 @@
+"use client";
+
 import { useTranslations } from "next-intl";
 import { effectivePrice, isSaleActive, type PromoFields } from "@/lib/promo";
+import { useNow } from "@/lib/use-now";
 
 const cop = (n: number) => `$${n.toLocaleString("es-CO")}`;
 
@@ -17,8 +20,9 @@ export default function PriceTag({
   className?: string;
 }) {
   const t = useTranslations("promo");
-  const now = effectivePrice(product);
-  const onSale = isSaleActive(product);
+  const clock = useNow();
+  const now = effectivePrice(product, clock);
+  const onSale = isSaleActive(product, clock);
   const was = Math.round(Number(product.price));
   const chip = variant === "chip";
 

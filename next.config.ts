@@ -69,7 +69,14 @@ const nextConfig: NextConfig = {
   // the admin before upload (scripts/compress-product-images.mjs did the old ones).
   images: { unoptimized: true },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      {
+        // Files in public/ have no hash: to replace one, give it a new name.
+        source: "/:file(.*\\.(?:webp|png|jpg|jpeg|svg))",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }],
+      },
+    ];
   },
 };
 

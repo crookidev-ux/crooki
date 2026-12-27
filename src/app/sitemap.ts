@@ -4,6 +4,8 @@ import { legalDocs } from "@/content/legal";
 import { SITE_URL, localizedUrl } from "@/lib/seo";
 import { loadNavidadCategories, loadNavidadProducts } from "@/lib/navidad";
 
+export const revalidate = 300;
+
 const PAGES: { path: string; priority: number }[] = [
   { path: "/", priority: 1 },
   { path: "/menu", priority: 0.9 },
