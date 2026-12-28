@@ -1,7 +1,8 @@
 // Pure builder for the WhatsApp order message (unit-tested with node:test).
 // Today the shop learns about orders from this message, so it carries the
 // whole order: products, delivery, fee, total and, once paid, the Bold ref.
-import { AMOUNT_MISMATCH_NOTE, DOUBLE_CHARGE_NOTE, PAID_AFTER_CANCEL_NOTE } from "./payments.confirm.ts";
+import { ALCOHOL_NOTE } from "./alcohol.ts";
+import { AMOUNT_MISMATCH_NOTE, DOUBLE_CHARGE_NOTE, PAID_AFTER_CANCEL_NOTE, hasSystemNote } from "./payments.confirm.ts";
 import { freeShippingApplies, type Fulfillment } from "./delivery-zones.ts";
 import type { PaymentStatus } from "@/lib/types";
 import { scheduledLabelEs } from "./store-hours.ts";
@@ -42,7 +43,7 @@ export interface WhatsAppOrder {
   order_items: WhatsAppOrderItem[];
 }
 
-const INTERNAL_NOTES = [AMOUNT_MISMATCH_NOTE, DOUBLE_CHARGE_NOTE, PAID_AFTER_CANCEL_NOTE];
+const INTERNAL_NOTES = [AMOUNT_MISMATCH_NOTE, DOUBLE_CHARGE_NOTE, PAID_AFTER_CANCEL_NOTE, ALCOHOL_NOTE];
 
 /**
  * Notes as the customer wrote them: drops the payment warnings the server
@@ -119,6 +120,7 @@ export function buildWhatsAppMessage(order: WhatsAppOrder): string {
     order.qr_receipt ? `🧾 *Pagué por QR · adjunto el comprobante*` : null,
     ``,
     `*Entrega:* ${fulfillmentLine(order.fulfillment, order.delivery_zone)}`,
+    hasSystemNote(order.notes, ALCOHOL_NOTE) ? `🪪 *Lleva licor: pedir documento al entregar*` : null,
     `*Cliente:* ${order.customer_name}`,
     isDelivery && order.customer_address ? `*Dirección:* ${order.customer_address}` : null,
     isDelivery && order.recipient_phone ? `*Tel. destinatario:* ${order.recipient_phone}` : null,

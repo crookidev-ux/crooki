@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { hasAlcohol } from "@/lib/alcohol";
 import { productDescription, productName } from "@/lib/product-text";
 import type { Product } from "@/lib/types";
 import { useCartStore } from "@/store/cart";
@@ -70,6 +71,9 @@ export default function FeaturedProducts({ products, locale }: Props) {
                   <p className="text-gray-500 text-sm leading-relaxed line-clamp-2 mb-4">
                     {description}
                   </p>
+                  {hasAlcohol(product.id) && (
+                    <p className="text-xs font-semibold text-gray-700 -mt-2 mb-4">{tMenu("alcohol_warning")}</p>
+                  )}
                   <div className="flex items-center justify-between">
                     <PriceTag product={product} />
                     {product.available ? (

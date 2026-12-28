@@ -1,6 +1,8 @@
 // Pure builders for the checkout route: turn the validated input plus the
 // server-computed prices into the `create_order_v2` payload and the WhatsApp
 // order. No I/O here, so it is unit-tested with node:test.
+import { ALCOHOL_NOTE } from "../alcohol.ts";
+import { withNote } from "../payments.confirm.ts";
 import { OUTSIDE_CITY_ZONE_ID } from "../delivery-zones.ts";
 import type { CouponBenefit } from "../coupons.ts";
 import type { CheckoutInput } from "@/lib/checkout/schema";
@@ -57,7 +59,7 @@ export function buildOrderPayload(
     customer_email: input.customer.email,
     customer_phone: input.customer.phone,
     customer_address: orderAddress(input),
-    notes: input.notes,
+    notes: input.ageConfirmed ? (withNote(input.notes, ALCOHOL_NOTE) ?? input.notes) : input.notes,
     total: priced.total,
     fulfillment: input.fulfillment,
     delivery_zone: isDelivery && priced.zone ? priced.zone.name : null,

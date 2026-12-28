@@ -20,6 +20,7 @@ import {
   type DeliveryRule,
   type Fulfillment,
 } from "@/lib/delivery-zones";
+import { hasAlcohol } from "@/lib/alcohol";
 import { productName } from "@/lib/product-text";
 import type { BoldClientConfig } from "@/lib/bold";
 import type { CheckoutInput, CheckoutItemInput } from "@/lib/checkout/schema";
@@ -193,6 +194,8 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
   const [errors, setErrors] = useState<Errors>({});
   const [acceptedPolicy, setAcceptedPolicy] = useState(false);
   const [policyError, setPolicyError] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [ageError, setAgeError] = useState(false);
   const [pending, setPending] = useState<"bold" | "qr" | null>(null);
   const [prepared, setPrepared] = useState<PreparedPayment | null>(null);
   // Set once an order exists and the cart was emptied, so the page shows a
@@ -231,6 +234,7 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
   const ruleOf = (slug: string): DeliveryRule => categoryDeliveryRules[slug] ?? "any";
   const deliveryRule = strictestRule(items.map((i) => ruleOf(i.product.category)));
   const itemsWithRule = (rule: DeliveryRule) => items.filter((i) => ruleOf(i.product.category) === rule);
+  const needsAge = items.some((i) => hasAlcohol(i.product.id));
   const itemNames = (list: typeof items) =>
     [...new Set(list.map((i) => productName(i.product, locale)))].join(", ");
   const undeliverable = itemsWithRule("none");
@@ -273,6 +277,7 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
       paymentMethod,
       acceptedPolicy: true,
       ...(isClosed && scheduleAccepted ? { scheduleAccepted: true as const } : {}),
+      ...(needsAge && ageConfirmed ? { ageConfirmed: true as const } : {}),
       ...(coupon ? { couponCode: coupon.code } : {}),
       items: items.map(toItemInput),
     };
@@ -316,9 +321,11 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
     }
     setErrors(e);
     setPolicyError(!acceptedPolicy);
+    const ageOk = !needsAge || ageConfirmed;
+    setAgeError(!ageOk);
     const scheduleOk = !isClosed || scheduleAccepted;
     setScheduleError(!scheduleOk);
-    const ok = Object.keys(e).length === 0 && acceptedPolicy && scheduleOk;
+    const ok = Object.keys(e).length === 0 && acceptedPolicy && ageOk && scheduleOk;
     if (!ok) {
       // Move focus to the first problem so it is seen and announced.
       requestAnimationFrame(() => {
@@ -806,6 +813,33 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
                   className={`${inputClass(false)} resize-none`}
                 />
               </div>
+
+              {/* Legal age, only when the order has liquor (Ley 1480 de 2011, art. 52) */}
+              {needsAge && (
+                <div>
+                  <label className="flex items-start gap-3 text-sm text-gray-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={ageConfirmed}
+                      onChange={(e) => {
+                        setAgeConfirmed(e.target.checked);
+                        if (e.target.checked) setAgeError(false);
+                      }}
+                      aria-invalid={ageError ? true : undefined}
+                      aria-describedby={ageError ? "checkout-age-error" : undefined}
+                      className="mt-0.5 w-5 h-5 sm:w-4 sm:h-4 shrink-0 accent-[#8b0031]"
+                    />
+                    <span>
+                      {t("age_accept", { products: itemNames(items.filter((i) => hasAlcohol(i.product.id))) })} *
+                    </span>
+                  </label>
+                  {ageError && (
+                    <p id="checkout-age-error" role="alert" className="text-red-500 text-xs mt-1">
+                      {t("age_required")}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Data policy consent (Ley 1581 de 2012) */}
               <div>

@@ -5,6 +5,7 @@ import { OUTSIDE_CITY_ZONE_ID } from "../delivery-zones.ts";
 import { normalizeCouponCode } from "../coupons.ts";
 import { MAX_LINE_QTY } from "../cart-limits.ts";
 import { AMOUNT_MISMATCH_NOTE, DOUBLE_CHARGE_NOTE, PAID_AFTER_CANCEL_NOTE } from "../payments.confirm.ts";
+import { ALCOHOL_NOTE, hasAlcohol } from "../alcohol.ts";
 import type { Fulfillment } from "@/lib/delivery-zones";
 import type { GiftCardChoice } from "@/lib/types";
 
@@ -28,6 +29,8 @@ export type CheckoutInput = {
   acceptedPolicy: true;
   /** The customer saw that the shop is closed and the order is for the next opening. */
   scheduleAccepted?: true;
+  /** The customer said they are of legal age; present only (and always) when an item has liquor. */
+  ageConfirmed?: true;
   /** Already normalized (upper-case, no spaces); the server looks it up. */
   couponCode?: string;
   items: CheckoutItemInput[];
@@ -71,7 +74,7 @@ function text(v: unknown, field: string, max = MAX_TEXT, required = true): strin
   return s;
 }
 
-const SYSTEM_NOTES = [DOUBLE_CHARGE_NOTE, AMOUNT_MISMATCH_NOTE, PAID_AFTER_CANCEL_NOTE];
+const SYSTEM_NOTES = [DOUBLE_CHARGE_NOTE, AMOUNT_MISMATCH_NOTE, PAID_AFTER_CANCEL_NOTE, ALCOHOL_NOTE];
 
 /**
  * Customer notes without any line that is exactly one of the payment warnings
@@ -199,6 +202,10 @@ function parse(body: unknown): CheckoutInput {
   };
   if (delivery) value.delivery = delivery;
   if (r.scheduleAccepted === true) value.scheduleAccepted = true;
+  if (value.items.some((i) => hasAlcohol(i.productId))) {
+    if (r.ageConfirmed !== true) fail("ageConfirmed must be true for products with alcohol");
+    value.ageConfirmed = true;
+  }
   if (r.couponCode !== undefined && r.couponCode !== null && r.couponCode !== "") {
     if (typeof r.couponCode !== "string") fail("couponCode is invalid");
     const code = normalizeCouponCode(r.couponCode);

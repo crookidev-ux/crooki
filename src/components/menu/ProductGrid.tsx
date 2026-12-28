@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { hasAlcohol } from "@/lib/alcohol";
 import { productDescription, productName } from "@/lib/product-text";
 import type { BoxSelection, CategoryRow, Product } from "@/lib/types";
 import { CATEGORY_ORDER } from "@/lib/types";
@@ -123,6 +124,9 @@ function ProductCard({
       <div className="p-6">
         <h3 className="font-black text-2xl mb-2 leading-tight">{name}</h3>
         <p className="text-gray-500 text-sm leading-relaxed mb-5 line-clamp-3">{description}</p>
+        {hasAlcohol(product.id) && (
+          <p className="text-xs font-semibold text-gray-700 -mt-2 mb-4">{t("alcohol_warning")}</p>
+        )}
         {deliveryRule === "nearby" && (
           <p className="flex items-center gap-1.5 text-xs font-medium text-gray-600 -mt-2 mb-4">
             <Bike aria-hidden="true" className="w-4 h-4 shrink-0" style={{ color: "#8b0031" }} />

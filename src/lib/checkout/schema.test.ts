@@ -90,3 +90,16 @@ test("parseCheckoutInput rejects an invalid or non-string coupon code", () => {
   assert.equal(parseCheckoutInput({ ...body(""), couponCode: "a!" }).ok, false);
   assert.equal(parseCheckoutInput({ ...body(""), couponCode: 123 }).ok, false);
 });
+
+const BAILEYS = "9db31b0b-4ca7-44b2-b479-8cb3d284fa14";
+
+test("a product with liquor needs the age confirmation; other orders ignore it", () => {
+  const drink = { ...body(""), items: [{ productId: "galleta", quantity: 1 }, { productId: BAILEYS, quantity: 1 }] };
+  for (const v of [undefined, false, "true", 1]) {
+    assert.equal(parseCheckoutInput({ ...drink, ageConfirmed: v }).ok, false);
+  }
+  const yes = parseCheckoutInput({ ...drink, ageConfirmed: true });
+  assert.equal(yes.ok && yes.value.ageConfirmed, true);
+  const cookie = parseCheckoutInput({ ...body(""), ageConfirmed: true });
+  assert.equal(cookie.ok && cookie.value.ageConfirmed, undefined);
+});

@@ -6,6 +6,9 @@ import {
   buildWhatsAppOrder,
   orderAddress,
 } from "./order-payload.ts";
+import { ALCOHOL_NOTE } from "../alcohol.ts";
+import { warningLines } from "../admin-orders.ts";
+import { buildWhatsAppMessage } from "../whatsapp.ts";
 import type { CheckoutInput } from "./schema.ts";
 
 const base: CheckoutInput = {
@@ -118,4 +121,16 @@ test("an order without a coupon stores null coupon fields and no discount", () =
   assert.equal(p.coupon_code, null);
   assert.equal(p.discount, 0);
   assert.equal(buildWhatsAppOrder("id-1", p, lines).free_shipping, false);
+});
+
+test("an order with liquor tells the shop to ask for ID, in the admin and on WhatsApp", () => {
+  const priced = { lines, deliveryFee: 0, total: 10000 };
+  const p = buildOrderPayload({ ...base, notes: "Sin hielo", ageConfirmed: true }, priced);
+  assert.equal(p.notes, `Sin hielo\n${ALCOHOL_NOTE}`);
+  assert.deepEqual(warningLines(p.notes), [ALCOHOL_NOTE]);
+  const message = buildWhatsAppMessage(buildWhatsAppOrder("id-1", p, lines));
+  assert.match(message, /pedir documento/);
+  assert.match(message, /\*Notas:\* Sin hielo$/);
+  const plain = buildWhatsAppMessage(buildWhatsAppOrder("id-1", buildOrderPayload(base, priced), lines));
+  assert.doesNotMatch(plain, /documento/);
 });

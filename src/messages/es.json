@@ -54,6 +54,7 @@
     "price_unit": "c/u",
     "coming_soon": "Próximamente",
     "delivery_nearby": "Domicilio hasta {km} km",
+    "alcohol_warning": "Prohibida la venta a menores de edad.",
     "delivery_none": "Solo para recoger o comer en el local"
   },
   "categories": {
@@ -116,6 +117,8 @@
     "submit": "Hacer pedido",
     "submitting": "Enviando...",
     "required": "Campo requerido",
+    "age_accept": "Soy mayor de edad y mostraré mi documento al recibir mi {products}",
+    "age_required": "Para pedir bebidas con licor debes ser mayor de edad y confirmarlo aquí",
     "privacy_accept": "Autorizo el tratamiento de mis datos personales para gestionar mi pedido, conforme a la",
     "privacy_link": "Política de Tratamiento de Datos",
     "privacy_required": "Debes aceptar la política de datos para hacer el pedido",

@@ -2,6 +2,13 @@
 
 > El vault (`vault/Decisions.md`) que pide `AGENTS.md` no está en este PC. Mientras tanto, las decisiones se anotan aquí.
 
+## 2026-12-28 · Mayoría de edad para productos con licor
+
+- **Decisión:** los productos de `src/lib/alcohol.ts` (hoy, el Baileys cloud latte) muestran la prohibición de venta a menores y exigen confirmar la mayoría de edad en el checkout. El servidor lo valida y deja en las notas el aviso de pedir documento al entregar.
+- **Por qué:** Ley 1480 de 2011, art. 52 (verificar la edad en ventas por internet) y Ley 124 de 1994. En el caso Rappi, la SIC consideró insuficiente solo preguntar la edad; por eso se pide también el documento.
+- **Límite:** la lista es fija. Una bebida nueva con licor se agrega en ese archivo.
+- **Autor:** Claude, con aprobación de Cesar.
+
 ## 2026-12-28 · Sin traducción, el producto sale en español
 
 - **Decisión:** todo nombre o descripción de producto se lee con `productName()` / `productDescription()` (`src/lib/product-text.ts`). Si falta el inglés, usa el español.
