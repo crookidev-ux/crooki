@@ -88,7 +88,13 @@
     "subtotal": "Subtotal",
     "checkout": "Confirmar pedido",
     "remove": "Eliminar",
-    "quantity": "Cantidad"
+    "quantity": "Cantidad",
+    "added": "{name} ya está en tu pedido",
+    "added_short": "Ya está en tu pedido",
+    "view_order": "Ver pedido",
+    "yum": "¡Mmm!",
+    "sound_on": "Activar sonido",
+    "sound_off": "Silenciar"
   },
   "checkout": {
     "title": "Confirmar pedido",

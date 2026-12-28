@@ -109,6 +109,7 @@ export default function Header({ locale, showNavidad = false }: { locale: string
           {/* Cart button */}
           <button
             onClick={openCart}
+            data-cart-button
             className="relative p-2 rounded-full hover:bg-gray-100 transition-colors"
             aria-label="Cart"
           >

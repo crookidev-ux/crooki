@@ -2,6 +2,18 @@
 
 > El vault (`vault/Decisions.md`) que pide `AGENTS.md` no está en este PC. Mientras tanto, las decisiones se anotan aquí.
 
+## 2026-12-28 · La caja golosa al agregar al pedido
+
+- **Decisión:** al agregar un producto ya no se abre el carrito. La caja de Crooki asoma, el producto salta adentro, ella mastica, se relame y vuela al ícono del carrito. Una barra deja el botón «Ver pedido».
+- **Por qué:** Cesar pidió una experiencia espectacular al agregar. Además el cliente sigue viendo el menú.
+- **Dónde:** `src/components/order/CajaGolosa.tsx`; el carrito avisa con `lastAdd` (`src/store/cart.ts`).
+- **Reglas:**
+  - Los recortes viven en `public/images/saltos/<id>.webp` y su lista en `src/lib/product-cutouts.ts`. Sin recorte, salta la foto enmarcada.
+  - Las imágenes y el sonido se cargan con el primer toque, no al abrir la página.
+  - Con movimiento reducido no hay saltos: solo aparece la caja con el aviso.
+- **Personaje y sonido:** creados con ElevenLabs desde la foto real de la caja; tapa en el rojo de la marca.
+- **Autor:** Claude, con aprobación de Cesar.
+
 ## 2026-12-27 · Páginas de la tienda en caché
 
 - **Decisión:** inicio, menú, merch, Navidad y legal se sirven desde una copia guardada (ISR, 5 minutos). El admin la renueva al guardar (`publishToStore()`).

@@ -14,9 +14,20 @@ import { optionUnitPrice } from "../lib/pricing.ts";
 
 type CartOption = NonNullable<CartItem["option"]>;
 
+/** Last thing added: CajaGolosa animates one jump per piece (product ids). */
+export interface CartAdd {
+  product: Product;
+  pieces: string[];
+}
+
+const MAX_PIECES = 6;
+const pieces = (id: string, quantity: number): string[] =>
+  Array(Math.min(MAX_PIECES, Math.max(1, quantity))).fill(id);
+
 interface CartStore {
   items: CartItem[];
   isOpen: boolean;
+  lastAdd: CartAdd | null;
   // False until the saved cart is read from localStorage (see CartHydrator).
   hydrated: boolean;
   /** Adds `quantity` units (default 1); a line never exceeds MAX_LINE_QTY. */
@@ -71,6 +82,7 @@ export const useCartStore = create<CartStore>()(
     (set, get) => ({
       items: [],
       isOpen: false,
+      lastAdd: null,
       hydrated: false,
 
       addItem: (product: Product, quantity = 1) => {
@@ -99,7 +111,7 @@ export const useCartStore = create<CartStore>()(
             ],
           });
         }
-        set({ isOpen: true });
+        set({ lastAdd: { product, pieces: pieces(product.id, add) } });
       },
 
       addCombo: (product: Product, selection: ComboSelection, unitPrice: number) => {
@@ -120,7 +132,7 @@ export const useCartStore = create<CartStore>()(
             ],
           });
         }
-        set({ isOpen: true });
+        set({ lastAdd: { product, pieces: [product.id] } });
       },
 
       addBox: (product: Product, selection: BoxSelection, unitPrice: number) => {
@@ -141,7 +153,14 @@ export const useCartStore = create<CartStore>()(
             ],
           });
         }
-        set({ isOpen: true });
+        set({
+          lastAdd: {
+            product,
+            pieces: selection.cookies
+              .flatMap((c) => pieces(c.cookieId, c.quantity))
+              .slice(0, MAX_PIECES),
+          },
+        });
       },
 
       addHelado: (product: Product, selection: HeladoSelection, unitPrice: number) => {
@@ -162,7 +181,7 @@ export const useCartStore = create<CartStore>()(
             ],
           });
         }
-        set({ isOpen: true });
+        set({ lastAdd: { product, pieces: [product.id] } });
       },
 
       addOption: (product: Product, option: CartOption, quantity: number) => {
@@ -179,7 +198,7 @@ export const useCartStore = create<CartStore>()(
         };
         set({
           items: existing ? items.map((i) => (i.lineId === lineId ? line : i)) : [...items, line],
-          isOpen: true,
+          lastAdd: { product, pieces: pieces(product.id, quantity) },
         });
       },
 

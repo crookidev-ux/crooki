@@ -25,7 +25,9 @@ test("addItem without a quantity still adds one unit", () => {
   const [line] = useCartStore.getState().items;
   assert.equal(line.quantity, 1);
   assert.equal(line.unitPrice, 35000, "uses the active sale price");
-  assert.equal(useCartStore.getState().isOpen, true);
+  // The box animation confirms the add; the drawer stays closed.
+  assert.equal(useCartStore.getState().isOpen, false);
+  assert.deepEqual(useCartStore.getState().lastAdd, { product: caja, pieces: ["caja-navidad"] });
 });
 
 test("addItem adds the chosen units and merges into the same line", () => {
@@ -37,6 +39,7 @@ test("addItem adds the chosen units and merges into the same line", () => {
   assert.equal(items[0].quantity, 5);
   assert.equal(itemCount(), 5);
   assert.equal(total(), 5 * 35000);
+  assert.equal(useCartStore.getState().lastAdd?.pieces.length, 2);
 });
 
 test("a line never exceeds the checkout limit of 50 units", () => {
@@ -46,6 +49,14 @@ test("a line never exceeds the checkout limit of 50 units", () => {
   assert.equal(useCartStore.getState().items[0].quantity, 50);
   useCartStore.getState().updateQuantity("caja-navidad", 99);
   assert.equal(useCartStore.getState().items[0].quantity, 50);
+});
+
+test("a box jumps cookie by cookie, six at most", () => {
+  const cookie = (cookieId: string, quantity: number) => ({ cookieId, cookieName: cookieId, quantity, extraPrice: 0 });
+  useCartStore
+    .getState()
+    .addBox(caja, { cookies: [cookie("a", 2), cookie("b", 5)], giftCard: "none", giftCardPrice: 0 }, 40000);
+  assert.deepEqual(useCartStore.getState().lastAdd?.pieces, ["a", "a", "b", "b", "b", "b"]);
 });
 
 test("invalid quantities fall back to one unit", () => {

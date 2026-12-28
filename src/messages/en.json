@@ -88,7 +88,13 @@
     "subtotal": "Subtotal",
     "checkout": "Place order",
     "remove": "Remove",
-    "quantity": "Quantity"
+    "quantity": "Quantity",
+    "added": "{name} is in your order",
+    "added_short": "It’s in your order",
+    "view_order": "View order",
+    "yum": "Mmm!",
+    "sound_on": "Turn sound on",
+    "sound_off": "Mute"
   },
   "checkout": {
     "title": "Place your order",

@@ -5,6 +5,7 @@ import Footer from "@/components/layout/Footer";
 import WhatsAppButton from "@/components/layout/WhatsAppButton";
 import ClosedNotice from "@/components/layout/ClosedNotice";
 import CartDrawer from "@/components/order/CartDrawer";
+import CajaGolosa from "@/components/order/CajaGolosa";
 import CartHydrator from "@/components/order/CartHydrator";
 
 // Shop chrome (header, footer, cart, WhatsApp button). The admin lives outside
@@ -62,6 +63,7 @@ export default async function StoreLayout({
       <Footer showNavidad={showNavidad} />
       <CartHydrator />
       <CartDrawer />
+      <CajaGolosa />
       <WhatsAppButton />
     </>
   );
