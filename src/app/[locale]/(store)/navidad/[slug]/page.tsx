@@ -1,3 +1,4 @@
+import { productDescription, productName } from "@/lib/product-text";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -33,10 +34,9 @@ async function load(slug: string) {
 }
 
 function texts(p: Product, locale: string) {
-  const en = locale === "en";
   return {
-    name: (en && p.name_en) || p.name_es,
-    description: (en && p.description_en) || p.description_es || "",
+    name: productName(p, locale),
+    description: productDescription(p, locale),
   };
 }
 

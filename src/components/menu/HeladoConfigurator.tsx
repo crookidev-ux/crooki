@@ -6,6 +6,7 @@ import { X, Minus, Plus, Loader2 } from "lucide-react";
 import { useCartStore } from "@/store/cart";
 import { heladoUnitPrice } from "@/lib/pricing";
 import { effectivePrice } from "@/lib/promo";
+import { productName } from "@/lib/product-text";
 import type { HeladoSelection, Product } from "@/lib/types";
 
 interface Props {
@@ -70,7 +71,7 @@ export default function HeladoConfigurator({ helado, productsById, locale, onClo
         .filter(({ row }) => (salsaQty[row.salsa_id] ?? 0) > 0)
         .map(({ row, product }) => ({
           salsaId: row.salsa_id,
-          salsaName: locale === "en" ? product!.name_en : product!.name_es,
+          salsaName: productName(product!, locale),
           quantity: salsaQty[row.salsa_id]!,
           extraPrice: row.extra_price,
         })),
@@ -110,7 +111,7 @@ export default function HeladoConfigurator({ helado, productsById, locale, onClo
         <div className="flex items-start justify-between p-6 border-b">
           <div className="min-w-0">
             <h2 className="text-2xl font-black truncate" style={{ color: "#8b0031" }}>
-              {locale === "en" ? helado.name_en : helado.name_es}
+              {productName(helado, locale)}
             </h2>
             <p className="text-sm text-gray-500 mt-1">
               {T("Personaliza tu helado", "Customize your ice cream")}
@@ -164,7 +165,7 @@ export default function HeladoConfigurator({ helado, productsById, locale, onClo
               <div className="flex flex-col gap-2">
                 {salsaRows.map(({ row, product }) => {
                   const qty = salsaQty[row.salsa_id] ?? 0;
-                  const name = locale === "en" ? product!.name_en : product!.name_es;
+                  const name = productName(product!, locale);
                   const plusDisabled = isIncludedMode && totalSalsas >= maxSalsas;
                   return (
                     <div

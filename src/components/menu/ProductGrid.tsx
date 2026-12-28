@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { productDescription, productName } from "@/lib/product-text";
 import type { BoxSelection, CategoryRow, Product } from "@/lib/types";
 import { CATEGORY_ORDER } from "@/lib/types";
 import { useCartStore } from "@/store/cart";
@@ -57,8 +58,8 @@ function ProductCard({
 
   const isConfigurable = isCombo || isHelado || (isBox && !singleBoxCookie);
 
-  const name = locale === "en" ? product.name_en : product.name_es;
-  const description = locale === "en" ? product.description_en : product.description_es;
+  const name = productName(product, locale);
+  const description = productDescription(product, locale);
   const imageUrl =
     product.product_images?.[0]?.url ||
     `/images/${product.id.toLowerCase().replace(/\s+/g, "-")}.jpg`;
@@ -71,7 +72,7 @@ function ProductCard({
           {
             cookieId: boxRows[0].cookie_id,
             cookieName:
-              locale === "en" ? singleBoxCookie.name_en : singleBoxCookie.name_es,
+              productName(singleBoxCookie, locale),
             quantity: count,
             extraPrice: boxRows[0].extra_price,
           },

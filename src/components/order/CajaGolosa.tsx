@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Volume2, VolumeX } from "lucide-react";
 import { PRODUCT_CUTOUTS } from "@/lib/product-cutouts";
+import { productName } from "@/lib/product-text";
 import { type CartAdd, useCartStore } from "@/store/cart";
 
 // The Crooki box as a character: it pops up, the product the customer just
@@ -200,7 +201,7 @@ export default function CajaGolosa() {
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const wasVisible = visible.current;
       visible.current = true;
-      setName(((locale === "en" && add.product.name_en) || add.product.name_es).trim());
+      setName(productName(add.product, locale));
       setPose(still ? "relame" : wasVisible ? "abierta" : "feliz");
       await new Promise(requestAnimationFrame);
       if (stale()) return;

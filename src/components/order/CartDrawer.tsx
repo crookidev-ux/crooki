@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { X, ShoppingBag, Minus, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { productName } from "@/lib/product-text";
 import { useParams } from "next/navigation";
 
 export default function CartDrawer() {
@@ -70,7 +71,7 @@ export default function CartDrawer() {
             <div className="flex flex-col gap-4">
               {items.map((item) => {
                 const { product, quantity, lineId, combo, box, helado, option, unitPrice } = item;
-                const name = locale === "en" ? product.name_en : product.name_es;
+                const name = productName(product, locale);
                 const minQty = option?.min_qty ?? 1;
                 const imageUrl =
                   product.product_images?.[0]?.url ||

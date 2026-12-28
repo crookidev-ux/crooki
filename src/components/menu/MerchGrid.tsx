@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Plus, Check } from "lucide-react";
 import { useState } from "react";
 import { useCartStore } from "@/store/cart";
+import { productDescription, productName } from "@/lib/product-text";
 import type { Product } from "@/lib/types";
 import PromoRibbon from "@/components/ui/PromoRibbon";
 import PriceTag from "@/components/ui/PriceTag";
@@ -19,8 +20,8 @@ function MerchCard({ product, locale }: { product: Product; locale: string }) {
   const { addItem } = useCartStore();
   const [added, setAdded] = useState(false);
 
-  const name = locale === "en" ? product.name_en : product.name_es;
-  const description = locale === "en" ? product.description_en : product.description_es;
+  const name = productName(product, locale);
+  const description = productDescription(product, locale);
   const imageUrl =
     product.product_images?.[0]?.url ||
     `/images/${product.id.toLowerCase().replace(/\s+/g, "-")}.jpg`;

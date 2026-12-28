@@ -4,6 +4,7 @@ import { ArrowRight, ImageOff } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import PromoRibbon from "@/components/ui/PromoRibbon";
 import PriceTag from "@/components/ui/PriceTag";
+import { productDescription, productName } from "@/lib/product-text";
 import type { Product } from "@/lib/types";
 
 const cop = (n: number) => `$${n.toLocaleString("es-CO")}`;
@@ -12,8 +13,8 @@ const cop = (n: number) => `$${n.toLocaleString("es-CO")}`;
 export default function NavidadCard({ product, locale }: { product: Product; locale: string }) {
   const t = useTranslations("navidad");
   const tMenu = useTranslations("menu");
-  const name = locale === "en" ? product.name_en || product.name_es : product.name_es;
-  const description = locale === "en" ? product.description_en || product.description_es : product.description_es;
+  const name = productName(product, locale);
+  const description = productDescription(product, locale);
   const cover = product.product_images?.[0]?.url;
   // Options set the price (no sale on them): «Desde» the cheapest, or the only one.
   const optionPrices = (product.product_options ?? []).map((o) => o.price);

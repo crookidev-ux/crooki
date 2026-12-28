@@ -2,6 +2,13 @@
 
 > El vault (`vault/Decisions.md`) que pide `AGENTS.md` no está en este PC. Mientras tanto, las decisiones se anotan aquí.
 
+## 2026-12-28 · Sin traducción, el producto sale en español
+
+- **Decisión:** todo nombre o descripción de producto se lee con `productName()` / `productDescription()` (`src/lib/product-text.ts`). Si falta el inglés, usa el español.
+- **Por qué:** 17 productos no tenían nombre en inglés. Salían en blanco en el carrito y el checkout, y el pedido se habría guardado sin nombre.
+- **Regla:** no volver a escribir `locale === "en" ? name_en : name_es` en las pantallas.
+- **Autor:** Claude, con aprobación de Cesar.
+
 ## 2026-12-28 · La caja golosa al agregar al pedido
 
 - **Decisión:** al agregar un producto ya no se abre el carrito. La caja de Crooki asoma, el producto salta adentro, ella mastica, se relame y vuela al ícono del carrito. Una barra deja el botón «Ver pedido».

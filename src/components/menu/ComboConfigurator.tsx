@@ -6,6 +6,7 @@ import { X, Loader2 } from "lucide-react";
 import { useCartStore } from "@/store/cart";
 import { comboUnitPrice } from "@/lib/pricing";
 import { effectivePrice } from "@/lib/promo";
+import { productName } from "@/lib/product-text";
 import type { ComboSelection, Product } from "@/lib/types";
 
 interface Props {
@@ -70,13 +71,11 @@ export default function ComboConfigurator({ combo, productsById, locale, onClose
 
     const selection: ComboSelection = {
       cookieId,
-      cookieName: locale === "en" ? cookieProduct.name_en : cookieProduct.name_es,
+      cookieName: productName(cookieProduct, locale),
       cookieExtra,
       includedSalsaId: includedSalsaProduct?.id,
       includedSalsaName: includedSalsaProduct
-        ? locale === "en"
-          ? includedSalsaProduct.name_en
-          : includedSalsaProduct.name_es
+        ? productName(includedSalsaProduct, locale)
         : undefined,
       // Extra paid salsas were removed from the combo flow; the field stays
       // for cart/checkout type compatibility.
@@ -122,7 +121,7 @@ export default function ComboConfigurator({ combo, productsById, locale, onClose
         <div className="flex items-start justify-between p-6 border-b">
           <div className="min-w-0">
             <h2 className="text-2xl font-black truncate" style={{ color: "#8b0031" }}>
-              {locale === "en" ? combo.name_en : combo.name_es}
+              {productName(combo, locale)}
             </h2>
             <p className="text-sm text-gray-500 mt-1">
               {T("Personaliza tu combo", "Customize your combo")}
@@ -155,7 +154,7 @@ export default function ComboConfigurator({ combo, productsById, locale, onClose
               <div className="flex flex-col gap-2">
                 {cookieRows.map(({ row, product }) => {
                   const selected = row.cookie_id === cookieId;
-                  const name = locale === "en" ? product!.name_en : product!.name_es;
+                  const name = productName(product!, locale);
                   return (
                     <label
                       key={row.cookie_id}
@@ -206,7 +205,7 @@ export default function ComboConfigurator({ combo, productsById, locale, onClose
                 <div className="flex flex-col gap-2">
                   {salsaRows.map(({ row, product }) => {
                     const selected = row.salsa_id === includedSalsaId;
-                    const name = locale === "en" ? product!.name_en : product!.name_es;
+                    const name = productName(product!, locale);
                     return (
                       <label
                         key={row.salsa_id}

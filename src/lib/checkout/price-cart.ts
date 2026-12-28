@@ -1,6 +1,7 @@
 // Pure server-side cart pricing. Every price and the delivery fee come from
 // the catalog loaded from the database; the browser only says what it wants.
 // The rules mirror the menu configurators (Combo/Box/HeladoConfigurator).
+import { productName } from "../product-text.ts";
 import { boxUnitPrice, comboUnitPrice, heladoUnitPrice, isBulkPrice, lineDisplayName, optionUnitPrice } from "../pricing.ts";
 import { couponEligible, type CouponBenefit } from "../coupons.ts";
 import {
@@ -157,7 +158,7 @@ function priceLine(
   catalog: Catalog,
   locale: "es" | "en",
 ): LineResult {
-  const nameOf = (p: CatalogProduct) => (locale === "en" ? p.name_en : p.name_es);
+  const nameOf = (p: CatalogProduct) => productName(p, locale);
   const bad = (error: string): LineResult => ({ ok: false, error: `${product.id}: ${error}` });
   const base = money(product.price);
   const kind =

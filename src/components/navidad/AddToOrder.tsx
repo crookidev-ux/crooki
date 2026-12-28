@@ -8,6 +8,7 @@ import { useStoreHours } from "@/components/order/useStoreHours";
 import { MAX_LINE_QTY } from "@/lib/cart-limits";
 import { optionUnitPrice } from "@/lib/pricing";
 import { NEARBY_MAX_KM, type DeliveryRule } from "@/lib/delivery-zones";
+import { productName } from "@/lib/product-text";
 import type { Product, ProductOption } from "@/lib/types";
 
 const WHATSAPP_URL = "https://wa.me/573027190084";
@@ -29,7 +30,8 @@ export default function AddToOrder({
   const t = useTranslations("navidad");
   const tMenu = useTranslations("menu");
   const tHours = useTranslations("hours");
-  const en = useLocale() === "en";
+  const locale = useLocale();
+  const en = locale === "en";
   const addItem = useCartStore((s) => s.addItem);
   const addOption = useCartStore((s) => s.addOption);
   const hours = useStoreHours();
@@ -43,7 +45,7 @@ export default function AddToOrder({
   const note = "flex items-start gap-2.5 text-sm text-gray-700";
   const icon = "mt-0.5 h-4 w-4 shrink-0 text-[#8b0031]";
   const label = (o: ProductOption) => (en && o.label_en) || o.label_es;
-  const name = (en && product.name_en) || product.name_es;
+  const name = productName(product, locale);
   const wholesaleNote = (en && product.note_en) || product.note_es;
 
   if (!product.available) {

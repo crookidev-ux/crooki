@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { productDescription, productName } from "@/lib/product-text";
 import type { Product } from "@/lib/types";
 import { useCartStore } from "@/store/cart";
 import { ShoppingBag } from "lucide-react";
@@ -33,8 +34,8 @@ export default function FeaturedProducts({ products, locale }: Props) {
         {/* Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {products.map((product) => {
-            const name = locale === "en" ? product.name_en : product.name_es;
-            const description = locale === "en" ? product.description_en : product.description_es;
+            const name = productName(product, locale);
+            const description = productDescription(product, locale);
             const imageUrl =
               product.product_images?.[0]?.url ||
               `/images/${product.id.toLowerCase().replace(/\s+/g, "-")}.jpg`;

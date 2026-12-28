@@ -6,6 +6,7 @@ import { X, Minus, Plus, Loader2 } from "lucide-react";
 import { useCartStore } from "@/store/cart";
 import { boxUnitPrice } from "@/lib/pricing";
 import { effectivePrice } from "@/lib/promo";
+import { productName } from "@/lib/product-text";
 import type { BoxSelection, GiftCardChoice, Product } from "@/lib/types";
 
 interface Props {
@@ -80,7 +81,7 @@ export default function BoxConfigurator({ box, productsById, locale, onClose }: 
         .filter(({ row }) => (qtyByCookie[row.cookie_id] ?? 0) > 0)
         .map(({ row, product }) => ({
           cookieId: row.cookie_id,
-          cookieName: locale === "en" ? product!.name_en : product!.name_es,
+          cookieName: productName(product!, locale),
           quantity: qtyByCookie[row.cookie_id]!,
           extraPrice: row.extra_price,
         })),
@@ -125,7 +126,7 @@ export default function BoxConfigurator({ box, productsById, locale, onClose }: 
         <div className="flex items-start justify-between p-6 border-b">
           <div className="min-w-0">
             <h2 className="text-2xl font-black truncate" style={{ color: "#8b0031" }}>
-              {locale === "en" ? box.name_en : box.name_es}
+              {productName(box, locale)}
             </h2>
             <p className="text-sm text-gray-500 mt-1">
               {T(
@@ -173,7 +174,7 @@ export default function BoxConfigurator({ box, productsById, locale, onClose }: 
               <div className="flex flex-col gap-2">
                 {cookieRows.map(({ row, product }) => {
                   const qty = qtyByCookie[row.cookie_id] ?? 0;
-                  const name = locale === "en" ? product!.name_en : product!.name_es;
+                  const name = productName(product!, locale);
                   const plusDisabled = remaining <= 0;
                   return (
                     <div

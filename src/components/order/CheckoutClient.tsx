@@ -20,6 +20,7 @@ import {
   type DeliveryRule,
   type Fulfillment,
 } from "@/lib/delivery-zones";
+import { productName } from "@/lib/product-text";
 import type { BoldClientConfig } from "@/lib/bold";
 import type { CheckoutInput, CheckoutItemInput } from "@/lib/checkout/schema";
 import type { CartItem } from "@/lib/types";
@@ -231,7 +232,7 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
   const deliveryRule = strictestRule(items.map((i) => ruleOf(i.product.category)));
   const itemsWithRule = (rule: DeliveryRule) => items.filter((i) => ruleOf(i.product.category) === rule);
   const itemNames = (list: typeof items) =>
-    [...new Set(list.map((i) => (locale === "en" ? i.product.name_en : i.product.name_es).trim()))].join(", ");
+    [...new Set(list.map((i) => productName(i.product, locale)))].join(", ");
   const undeliverable = itemsWithRule("none");
   // «Comer en el local» makes no sense while the shop is closed.
   const options = allowedFulfillments({ hasMerch, deliveryRule }).filter((f) => !(isClosed && f === "dine_in"));
@@ -330,7 +331,7 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
   const unavailableNames = (ids: string[]): string => {
     const names = new Map<string, string>();
     for (const i of items) {
-      names.set(i.product.id, locale === "en" ? i.product.name_en : i.product.name_es);
+      names.set(i.product.id, productName(i.product, locale));
       if (i.combo) {
         names.set(i.combo.cookieId, i.combo.cookieName);
         if (i.combo.includedSalsaId && i.combo.includedSalsaName) {
@@ -853,7 +854,7 @@ export default function CheckoutClient({ locale, boldEnabled, merchCategorySlugs
               <div className="flex flex-col gap-3 mb-5">
                 {items.map((item) => {
                   const { product, quantity, lineId, combo, box, helado, option, unitPrice } = item;
-                  const name = locale === "en" ? product.name_en : product.name_es;
+                  const name = productName(product, locale);
                   const linePrice = unitPrice ?? effectivePrice(product);
                   return (
                     <div key={lineId} className="flex justify-between items-start gap-2 text-sm">

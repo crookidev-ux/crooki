@@ -1002,3 +1002,11 @@ test("coupon: percent + free shipping on pickup still applies the percent", () =
   assert.equal(r.discount, 1000);
   assert.equal(r.deliveryFee, 0);
 });
+
+test("an English order never stores a blank product name", () => {
+  const catalog = makeCatalog();
+  for (const p of catalog.products.values()) p.name_en = "";
+  const r = priceCart(input({ locale: "en", items: [{ productId: "galleta", quantity: 1 }] }), catalog);
+  assert.ok(r.ok);
+  assert.equal(r.lines[0].product_name, "Galleta");
+});
