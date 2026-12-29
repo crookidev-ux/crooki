@@ -10,10 +10,33 @@ import { type CartAdd, useCartStore } from "@/store/cart";
 // The Crooki box as a character: it pops up, the product the customer just
 // added jumps out of its card into the open lid, the box chews, licks its lips
 // and flies to the cart icon. It replaces opening the cart drawer on every add.
+// Drinks and ice cream are not swallowed: they land in front of the box, which
+// sips or licks them and then carries them to the cart.
 
 const ART = "/images/caja-golosa";
-const POSES = ["feliz", "abierta", "mastica", "relame"] as const;
-type Pose = (typeof POSES)[number];
+type Reaction = "come" | "frio" | "caliente" | "helado";
+
+// The last pose is the one that stays, next to the speech bubble.
+const REACTIONS = {
+  come: { poses: ["feliz", "abierta", "mastica", "relame"], sound: "mordisco", says: "yum" },
+  frio: { poses: ["feliz", "sorbe", "wow", "risa"], sound: "pitillo", says: "yum_cold" },
+  caliente: { poses: ["feliz", "sopla", "ahhh"], sound: "soplo", says: "yum_hot" },
+  helado: { poses: ["feliz", "lame", "goza", "helado"], sound: "lame", says: "yum" },
+} as const;
+type Pose = (typeof REACTIONS)[Reaction]["poses"][number];
+
+/** By menu category, so a new drink reacts right without touching the code. */
+const REACTION_BY_CATEGORY: Partial<Record<string, Reaction>> = {
+  "bebidas-frias": "frio",
+  malteadas: "frio",
+  "bebidas-calientes": "caliente",
+  helados: "helado",
+};
+
+// Where a cup stands in front of the box: top as a share of the box height,
+// side as a share of its width (same numbers in the classes of the served cup).
+const CUP_TOP = 0.74;
+const CUP_SIDE = 0.48;
 
 const RISE = 380;
 const FLIGHT = 780;
@@ -80,35 +103,30 @@ export default function CajaGolosa() {
 
   const [name, setName] = useState<string | null>(null);
   const [pose, setPose] = useState<Pose>("feliz");
+  const [reaction, setReaction] = useState<Reaction>("come");
+  const [served, setServed] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
 
   const stage = useRef<HTMLDivElement>(null);
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
   const flyers = useRef<HTMLDivElement>(null);
+  const cup = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const origin = useRef<Origin | null>(null);
   const run = useRef(0);
   const visible = useRef(false);
-  const audio = useRef<{ ctx: AudioContext; bite?: AudioBuffer } | null>(null);
+  const audio = useRef<{ ctx: AudioContext; clips: Record<string, AudioBuffer> } | null>(null);
 
   // Remembers where each click happened (before React closes a configurator),
   // so no add button needs to know about this animation. The first click also
   // loads the art and unlocks the sound, which browsers only allow on a gesture.
   useEffect(() => {
     const loadArt = () => {
-      for (const file of [...POSES, "frente", "miga"]) new Image().src = `${ART}/${file}.webp`;
+      for (const file of [...REACTIONS.come.poses, "frente", "miga"]) new Image().src = `${ART}/${file}.webp`;
     };
     const loadSound = () => {
       if (audio.current) return void audio.current.ctx.resume();
-      const ctx = new AudioContext();
-      audio.current = { ctx };
-      fetch(`${ART}/mordisco.mp3`)
-        .then((r) => r.arrayBuffer())
-        .then((b) => ctx.decodeAudioData(b))
-        .then((bite) => {
-          if (audio.current) audio.current.bite = bite;
-        })
-        .catch(() => {}); // The sound is optional: without it the animation still runs.
+      audio.current = { ctx: new AudioContext(), clips: {} };
     };
     const onClick = (e: MouseEvent) => {
       const button = e.target instanceof Element && e.target.closest("button");
@@ -194,6 +212,57 @@ export default function CajaGolosa() {
     }
   }, []);
 
+  /** What floats up: soft steam from a hot cup, or hearts when it loves the treat. */
+  const puffs = useCallback((x: number, y: number, kind: "steam" | "hearts") => {
+    const steam = kind === "steam";
+    for (let i = 0; i < 9; i++) {
+      const el = document.createElement("span");
+      const size = steam ? 22 + Math.random() * 16 : 14 + Math.random() * 14;
+      el.className = `absolute left-0 top-0 ${steam ? "rounded-full bg-white blur-[5px]" : i % 2 ? "text-[#f0567f]" : "text-[#ffd3df]"}`;
+      el.style.width = el.style.height = `${size}px`;
+      if (!steam) {
+        el.innerHTML =
+          '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21S3 14.6 3 8.6A4.9 4.9 0 0 1 12 6a4.9 4.9 0 0 1 9 2.6C21 14.6 12 21 12 21Z"/></svg>';
+      }
+      flyers.current?.append(el);
+      const from = x + (Math.random() - 0.5) * (steam ? 50 : 210);
+      const drift = (Math.random() - 0.5) * 50;
+      const end = y - 80 - Math.random() * 40;
+      el.animate(
+        [
+          { transform: `translate(${from}px, ${y}px) scale(.5)`, opacity: 0 },
+          { opacity: 1, offset: 0.25 },
+          { transform: `translate(${from + drift}px, ${end}px) scale(${steam ? 1.7 : 1.1})`, opacity: 0 },
+        ],
+        { duration: 1000 + Math.random() * 500, delay: i * 130, fill: "both", easing: "ease-out" },
+      ).onfinish = () => el.remove();
+    }
+  }, []);
+
+  const loadClip = useCallback((sound: string) => {
+    const a = audio.current;
+    if (!a || a.clips[sound]) return;
+    fetch(`${ART}/${sound}.mp3`)
+      .then((r) => r.arrayBuffer())
+      .then((b) => a.ctx.decodeAudioData(b))
+      .then((clip) => {
+        a.clips[sound] = clip;
+      })
+      .catch(() => {}); // The sound is optional: without it the animation still runs.
+  }, []);
+
+  const play = useCallback((sound: string) => {
+    const clip = audio.current?.clips[sound];
+    if (!audio.current || !clip || localStorage.getItem(MUTE_KEY) === "1") return;
+    const { ctx } = audio.current;
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    gain.gain.value = 0.35;
+    source.buffer = clip;
+    source.connect(gain).connect(ctx.destination);
+    source.start();
+  }, []);
+
   const feed = useCallback(
     async (add: CartAdd) => {
       const id = ++run.current;
@@ -201,8 +270,15 @@ export default function CajaGolosa() {
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const wasVisible = visible.current;
       visible.current = true;
+      const kind = REACTION_BY_CATEGORY[add.product.category] ?? "come";
+      const eats = kind === "come";
+      const { poses, sound } = REACTIONS[kind];
+      const last = poses[poses.length - 1];
+      loadClip(sound);
       setName(productName(add.product, locale));
-      setPose(still ? "relame" : wasVisible ? "abierta" : "feliz");
+      setReaction(kind);
+      setServed(null);
+      setPose(still ? last : wasVisible && eats ? "abierta" : "feliz");
       await new Promise(requestAnimationFrame);
       if (stale()) return;
 
@@ -220,16 +296,18 @@ export default function CajaGolosa() {
           bar.current?.animate([{ transform: "translateY(160%)" }, { transform: "none" }], rise);
           await wait(RISE - 120);
           if (stale()) return;
-          setPose("abierta");
+          if (eats) setPose("abierta");
         }
 
         const from = origin.current ?? { x: innerWidth / 2, y: innerHeight * 0.35, size: 150 };
-        const mouth = { x: rest.left + rest.width / 2, y: rest.top + rest.height * 0.79 };
-        const photo = add.product.product_images?.[0]?.url;
+        const side = rest.width * CUP_SIDE;
+        const cupTop = rest.top + rest.height * CUP_TOP;
+        const mouth = { x: rest.left + rest.width / 2, y: eats ? rest.top + rest.height * 0.79 : cupTop + side / 2 };
+        const photo = add.product.product_images?.[0]?.url ?? "/bonus-rewards.webp";
         const jumps = add.pieces.map((piece, i) => {
           const el = new Image();
           const cut = PRODUCT_CUTOUTS.has(piece);
-          el.src = cut ? cutout(piece) : (photo ?? "/bonus-rewards.webp");
+          el.src = cut ? cutout(piece) : photo;
           el.alt = "";
           el.className = cut
             ? "absolute left-0 top-0 object-contain drop-shadow-[0_10px_12px_rgba(60,0,20,.35)]"
@@ -237,13 +315,18 @@ export default function CajaGolosa() {
           el.style.width = el.style.height = `${from.size}px`;
           el.style.opacity = "0";
           flyers.current?.append(el);
-          const spin = (i % 2 ? -1 : 1) * (add.pieces.length > 1 ? 40 : 22);
-          const flight = el.animate(arc(from, mouth, (rest.width * 0.42) / from.size, spin), {
+          // A cup lands upright: nobody spills the drink.
+          const spin = eats ? (i % 2 ? -1 : 1) * (add.pieces.length > 1 ? 40 : 22) : 0;
+          const flight = el.animate(arc(from, mouth, (eats ? rest.width * 0.42 : side) / from.size, spin), {
             duration: FLIGHT,
             delay: i * STAGGER,
             fill: "forwards",
           });
-          return flight.finished.then(() => {
+          return flight.finished.then(async () => {
+            if (!eats && !stale()) {
+              setServed(el.src);
+              await new Promise(requestAnimationFrame);
+            }
             el.remove();
             if (stale()) return;
             navigator.vibrate?.(12);
@@ -256,28 +339,73 @@ export default function CajaGolosa() {
         await Promise.all(jumps);
         if (stale()) return;
 
-        setPose("mastica");
-        if (audio.current?.bite && localStorage.getItem(MUTE_KEY) !== "1") {
-          const { ctx, bite } = audio.current;
-          const source = ctx.createBufferSource();
-          const gain = ctx.createGain();
-          gain.gain.value = 0.35;
-          source.buffer = bite!;
-          source.connect(gain).connect(ctx.destination);
-          source.start();
+        if (eats) {
+          setPose("mastica");
+          play(sound);
+          crumbs(mouth.x, rest.top + rest.height * 0.6);
+          moveBoxes(
+            [{ transform: "none" }, { transform: "scale(1.06, .93) rotate(-2deg)" }, { transform: "scale(.97, 1.04) rotate(1.5deg)" }, { transform: "none" }],
+            { duration: CHEW / 3, iterations: 3, easing: "ease-in-out" },
+          );
+          await wait(CHEW);
+        } else if (kind === "frio") {
+          setPose("sorbe");
+          play(sound);
+          moveBoxes(
+            [{ transform: "none" }, { transform: "scale(.97, 1.03)" }, { transform: "none" }],
+            { duration: 400, iterations: 3, easing: "ease-in-out" },
+          );
+          await wait(1200);
+          if (stale()) return;
+          setPose("wow");
+          await wait(550);
+        } else if (kind === "caliente") {
+          setPose("sopla");
+          puffs(mouth.x - 12, cupTop, "steam");
+          await wait(500);
+          if (stale()) return;
+          play(sound);
+          await wait(450);
+          if (stale()) return;
+          cup.current?.animate(
+            [{ transform: "none" }, { transform: "translateY(-27%) rotate(-5deg)", offset: 0.3 }, { transform: "translateY(-27%) rotate(-5deg)", offset: 0.75 }, { transform: "none" }],
+            { duration: 900, easing: "ease-in-out" },
+          );
+          await wait(900);
+        } else {
+          setPose("lame");
+          play(sound);
+          // Only the box moves: the ice cream stays put while it is licked.
+          box.animate(
+            [{ transform: "translateY(5%)" }, { transform: "translateY(-6%) rotate(-2deg)" }, { transform: "translateY(5%)" }],
+            { duration: 420, iterations: 3, easing: "ease-in-out" },
+          );
+          await wait(630);
+          if (stale()) return;
+          setPose("goza");
+          await wait(630);
         }
-        crumbs(mouth.x, rest.top + rest.height * 0.6);
-        moveBoxes(
-          [{ transform: "none" }, { transform: "scale(1.06, .93) rotate(-2deg)" }, { transform: "scale(.97, 1.04) rotate(1.5deg)" }, { transform: "none" }],
-          { duration: CHEW / 3, iterations: 3, easing: "ease-in-out" },
-        );
-        await wait(CHEW);
         if (stale()) return;
-        setPose("relame");
-        moveBoxes(
-          [{ transform: "none" }, { transform: "rotate(-5deg) translateY(-6px)" }, { transform: "rotate(4deg)" }, { transform: "none" }],
-          { duration: 700, easing: "ease-in-out" },
-        );
+        setPose(last);
+        if (kind === "frio" || kind === "helado") {
+          puffs(mouth.x, rest.top + rest.height * 0.35, "hearts");
+          // Two happy little jumps.
+          moveBoxes(
+            [
+              { transform: "none" },
+              { transform: "scale(1.06, .92)", offset: 0.2 },
+              { transform: "translateY(-22px) scale(.97, 1.04) rotate(-3deg)", offset: 0.55 },
+              { transform: "scale(1.04, .95)", offset: 0.88 },
+              { transform: "none" },
+            ],
+            { duration: 460, iterations: 2, easing: "ease-in-out" },
+          );
+        } else {
+          moveBoxes(
+            [{ transform: "none" }, { transform: "rotate(-5deg) translateY(-6px)" }, { transform: "rotate(4deg)" }, { transform: "none" }],
+            { duration: 700, easing: "ease-in-out" },
+          );
+        }
       }
 
       // Stay while the customer is on the bar (pointer or keyboard).
@@ -285,7 +413,7 @@ export default function CajaGolosa() {
       while (!stale() && bar.current?.matches(":hover, :focus-within"));
       if (!stale()) void leave(true);
     },
-    [crumbs, leave, locale, moveBoxes],
+    [crumbs, leave, loadClip, locale, moveBoxes, play, puffs],
   );
 
   useEffect(
@@ -309,8 +437,9 @@ export default function CajaGolosa() {
     setMuted(localStorage.getItem(MUTE_KEY) === "1");
   }, []);
 
-  const boxClass =
-    "absolute left-1/2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] w-[min(54vw,250px)] -ml-[min(27vw,125px)] aspect-[460/470] origin-bottom";
+  const { poses, says } = REACTIONS[reaction];
+  // A cup stands a little in front of the box, so the box moves up to make room.
+  const boxClass = `${reaction === "come" ? "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]" : "bottom-[calc(8.75rem+env(safe-area-inset-bottom))]"} absolute left-1/2 w-[min(54vw,250px)] -ml-[min(27vw,125px)] aspect-[460/470] origin-bottom`;
 
   return (
     <>
@@ -322,13 +451,13 @@ export default function CajaGolosa() {
           <div className="absolute inset-x-0 bottom-0 h-[46%] bg-linear-to-t from-[#3d0016]/70 to-transparent motion-safe:animate-in motion-safe:fade-in duration-300" />
           <div aria-hidden="true">
             <div ref={(el) => { boxes.current[0] = el; }} className={boxClass}>
-              {POSES.map((p) => (
+              {poses.map((p) => (
                 // eslint-disable-next-line @next/next/no-img-element -- stacked frames, already web-sized
                 <img key={p} src={`${ART}/${p}.webp`} alt="" className={`absolute inset-0 h-full w-full ${p === pose ? "" : "invisible"}`} />
               ))}
-              {pose === "relame" && (
+              {pose === poses[poses.length - 1] && (
                 <span className="absolute -right-6 top-0 rounded-3xl rounded-bl-md bg-white px-4 py-1.5 font-heading text-xl font-bold text-[#8b0031] shadow-lg motion-safe:animate-in motion-safe:zoom-in-50 duration-200">
-                  {t("yum")}
+                  {t(says)}
                 </span>
               )}
             </div>
@@ -337,6 +466,15 @@ export default function CajaGolosa() {
             <div ref={(el) => { boxes.current[1] = el; }} className={boxClass}>
               {/* eslint-disable-next-line @next/next/no-img-element -- same */}
               <img src={`${ART}/frente.webp`} alt="" className={`absolute inset-0 h-full w-full ${pose === "abierta" ? "" : "invisible"}`} />
+              {served && (
+                <div ref={cup} className="absolute left-[26%] top-[74%] aspect-square w-[48%]">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- same */}
+                  <img src={served} alt="" className="h-full w-full object-contain drop-shadow-[0_8px_8px_rgba(60,0,20,.35)]" />
+                  {pose === "sorbe" && (
+                    <span className="absolute -top-[22%] left-1/2 h-[36%] w-[7%] -translate-x-1/2 rotate-3 rounded-full bg-[repeating-linear-gradient(-35deg,#a5122f_0_5px,#fff_5px_10px)] shadow-[inset_-2px_0_2px_rgba(60,0,20,.3)]" />
+                  )}
+                </div>
+              )}
             </div>
           </div>
           <div
